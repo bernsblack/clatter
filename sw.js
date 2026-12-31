@@ -1,4 +1,4 @@
-// Opens instantly from cache, then refreshes in the background: an update shows on the launch after next load.
+// The page itself comes from the network when it answers quickly, so updates show at once; otherwise from cache.
 const CACHE = 'clatter-v1';
 const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const isFont = url => /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
@@ -35,5 +35,9 @@ self.addEventListener('fetch', e => {
     return res;
   });
   e.waitUntil(fresh.catch(() => {}));
-  e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(hit => hit || fresh));
+  const saved = caches.open(CACHE).then(c => c.match(key));
+  const quick = Promise.race([fresh, new Promise((_, no) => setTimeout(no, 2500))]);
+  e.respondWith(e.request.mode === 'navigate'
+    ? quick.then(r => (r.ok ? r : Promise.reject())).catch(async () => (await saved) || fresh)
+    : saved.then(hit => hit || fresh));
 });

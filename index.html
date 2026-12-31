@@ -18,7 +18,7 @@
 :root{--ink:#211a33;--paper:#fff;--soft:#f1edf7;--dim:#6b6480;--p:#ff7a59;--show:"Titan One","Arial Rounded MT Bold",sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;overscroll-behavior:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);color-scheme:light;background:var(--p);color:var(--ink);font:800 16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;transition:background .5s;user-select:none;-webkit-user-select:none}
+body{margin:0;overscroll-behavior:none;color-scheme:light;background:var(--p);color:var(--ink);font:800 16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;transition:background .5s;user-select:none;-webkit-user-select:none}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -30,7 +30,13 @@ h1,h2,p{margin:0}h1,h2{font:400 34px/1.05 var(--show)}
 .big:disabled{opacity:.45}
 .alt{background:var(--soft);color:var(--ink);box-shadow:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body><div id="app">
+</style><style>.edge body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}</style>
+<script>
+// Only make room for system bars when the page really runs underneath them. Firefox on Android reports
+// the nav bar as an inset even when the page already stops above it, which left an empty strip.
+{const edge=()=>{const app=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches||navigator.standalone;
+document.documentElement.classList.toggle('edge',!!app&&Math.max(screen.width,screen.height)-Math.max(innerWidth,innerHeight)<20)};edge();addEventListener('resize',edge)}
+</script></head><body><div id="app">
 
 <style>
 #bar{display:flex;gap:8px;padding:10px 12px 0;align-items:center}
@@ -47,7 +53,7 @@ h1,h2,p{margin:0}h1,h2{font:400 34px/1.05 var(--show)}
 <button class="ic" id="menuB" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
 
 <style>
-#bar,#act{flex:none}#tray{position:relative;flex:1 0 158px;min-height:158px;max-height:300px;display:flex;flex-direction:column;justify-content:center;gap:16px;touch-action:none;text-align:center}
+#bar,#act{flex:none}#tray{position:relative;flex:1 0 158px;min-height:158px;display:flex;flex-direction:column;justify-content:center;gap:16px;touch-action:none;text-align:center}
 #who{font:400 clamp(24px,7.5vw,34px)/1.1 var(--show);padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .setup #who{font-size:clamp(54px,17vw,84px)}
 #dice{--s:min(15vw,72px);display:flex;justify-content:center;gap:min(3vw,16px);padding:5px 0 16px}
@@ -182,7 +188,37 @@ const name=p=>p.n.trim()||'Player '+(S.players.indexOf(p)+1);
 let ac=null;
 const wake=()=>{if(S.mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}};
 function tone(f,t=0,len=.16,type='triangle',v=.2,to=0){if(!ac||S.mute)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+len);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+len);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+len)}
-function knock(t,v=.4){if(!ac||S.mute)return;const L=ac.sampleRate*.05|0,b=ac.createBuffer(1,L,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*(1-i/L)**4;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=900+Math.random()*1700;g.gain.value=v;s.connect(f).connect(g).connect(ac.destination);s.start(ac.currentTime+t)}
+/* Dice sounds, modelled rather than sampled. Two hits: a "clunk" (die on wood: contact click whose brightness falls,
+   the die's own ring, and low table modes) and a "clink" (die on die: shorter and brighter). A few variants of each are
+   rendered once, then played at random pitch, loudness and brightness so no two rolls sound alike. */
+let kit=null,bus=null;
+function makeKit(){const sr=ac.sampleRate,R=(a,b)=>a+Math.random()*(b-a);
+  const hit=(len,noise,f0,f1,modes)=>{const n=sr*len|0,b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);let lp=0,hp=0,peak=0;
+    const M=modes.map(([f,a,t])=>[f*R(.93,1.07)*6.2832/sr,a*R(.6,1.2),t*R(.8,1.2)*sr,R(0,.6)]);
+    for(let k=0;k<n;k++){const t=k/sr,c=1-Math.exp(-6.2832*(f1+(f0-f1)*Math.exp(-t/.004))/sr);
+      lp+=c*((Math.random()*2-1)-lp);hp+=.06*(lp-hp);let y=(lp-hp)*noise*Math.exp(-t/(len*.035+.0012));
+      for(const[w,a,T,p]of M)y+=a*Math.sin(w*k+p)*Math.exp(-k/T);
+      d[k]=y*Math.min(1,k/(sr*.0004))*Math.min(1,(n-k)/(sr*.004));peak=Math.max(peak,Math.abs(d[k]))}
+    for(let k=0;k<n;k++)d[k]/=peak;return b};
+  const many=(n,f)=>Array.from({length:n},f);
+  kit={clunk:many(7,()=>hit(.16,1.5,10000,3000,[[210,.16,.03],[340,.2,.024],[620,.26,.016],[980,.32,.011],[1550,.44,.008],[2400,.56,.0065],[3600,.44,.005],[5400,.26,.0035]])),
+       clink:many(6,()=>hit(.05,1.1,11000,7000,[[2500,.3,.004],[4300,.42,.0045],[6200,.34,.0035],[8700,.2,.0025]]))};
+  // a small wooden room, kept quiet
+  const n=sr*.14|0,ir=ac.createBuffer(2,n,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let k=0;k<n;k++){l+=.35*((Math.random()*2-1)*Math.exp(-k/(sr*.028))-l);d[k]=k<sr*.004?0:l}}
+  bus=ac.createGain();bus.gain.value=1.25;const wet=ac.createConvolver(),wg=ac.createGain(),cp=ac.createDynamicsCompressor();wet.buffer=ir;wg.gain.value=.3;
+  cp.threshold.value=-10;cp.ratio.value=5;cp.attack.value=.001;cp.release.value=.08;
+  bus.connect(cp);bus.connect(wet).connect(wg).connect(cp);cp.connect(ac.destination)}
+function hitDie(kind,t=0,v=.5,x=0){if(!ac||S.mute)return;if(!kit)makeKit();
+  const b=kit[kind],s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),n=ac.currentTime+Math.max(0,t);
+  s.buffer=b[Math.random()*b.length|0];s.playbackRate.value=.9+Math.random()*.22;f.type='lowpass';f.frequency.value=2600+11000*Math.min(1,v)**.7;f.Q.value=.3;g.gain.value=v;
+  let o=s.connect(f).connect(g);if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-.7,Math.min(.7,x));o=o.connect(p)}
+  o.connect(bus);s.start(n)}
+/* One die's landing. T is the length of its hop in seconds; .535 and 1 are when it visibly touches down */
+function tumble(i,T,force){const R=(a,b)=>a+Math.random()*(b-a),x=(i-2)*.26*(flipped()?-1:1),a=T*.535,p=force;
+  hitDie('clunk',a,p*R(.8,1),x);hitDie('clunk',a+R(.016,.034),p*R(.28,.5),x);hitDie('clunk',a+R(.06,.095),p*R(.14,.26),x);
+  if(Math.random()<.45)hitDie('clink',a+R(-.03,.12),p*R(.15,.35),x);
+  hitDie('clunk',T*.985,p*R(.42,.58),x);
+  let t=T*.985,g=R(.05,.07),v=p*R(.2,.3);while(v>.035){t+=g*R(.85,1.15);hitDie('clunk',t,v,x);g*=.74;v*=.62}} // rocks to rest
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const arp=(a,g=.08)=>a.forEach((f,i)=>tone(f,i*g,.25));
 
@@ -270,7 +306,7 @@ function setDie(i,v,spin,vec){const from=now3[i],t=ROT[v];
     spins[i]={a:from,b:to,l:lean[i],t:performance.now(),d:D+60};if(!turnRaf)turnRaf=requestAnimationFrame(turning);
     const mid=vec?`translate(${vec[0]+r()*2-(i-2)*18}px,${vec[1]+r()}px) rotate(${r()*3}deg)`:`translate(${r()}px,-74px) rotate(${r()}deg)`;
     hop.animate([{transform:at},{transform:mid,offset:.35,easing:'ease-in'},{transform:'translateY(0)',offset:.72},{transform:'translateY(-13px)',offset:.85},{transform:'none'}],{duration:D+90,easing:'ease-out'});
-    knock(D*.72/1000,.6);knock(D/1000,.3)}
+    tumble(i,(D+90)/1000,vec?Math.min(1,.62+Math.hypot(...vec)/300):.75)}
   else{spins[i]=null;now3[i]=to;lean[i]=0;paint(i)}
   hop.style.transform='';dies[i].classList.toggle('blank',!v)}
 function rnd(){const a=new Uint8Array(1);do crypto.getRandomValues(a);while(a[0]>251);return a[0]%6+1}
@@ -324,7 +360,7 @@ function roll(vec){
   if(!canRoll())return;
   wake();busy=true;just=-1;S.undo=null;S.rolls++;
   S.dice=S.dice.map((v,i)=>S.held[i]?v:rnd());save();
-  for(let i=0;i<5;i++)knock(i*.035,.25);buzz(30);
+  for(let i=0;i<4;i++)hitDie('clink',i*.028+Math.random()*.02,.12+Math.random()*.14,Math.random()*.4-.2);buzz(30);
   dies.forEach((_,i)=>S.held[i]||setDie(i,S.dice[i],true,vec));draw();
   clearTimeout(timer);timer=setTimeout(()=>{busy=false;draw();landed()},calm?60:1000)}
 function landed(){const d=S.dice,c=cnt(d);shake(4);buzz(15);
@@ -357,7 +393,7 @@ let sy=0,swiped=false,grab=null;const flipped=()=>((rot%360)+360)%360===180;
 const tray=$('tray');
 /* Hand throwing: press the dice, they gather under the finger and rattle; letting go after a real drag throws them that way */
 const free=()=>dies.map((_,i)=>i).filter(i=>S.phase!=='play'||!S.rolls||!S.held[i]);
-function gather(e){const g=grab;g.on=true;swiped=true;clearTimeout(g.t);wake();buzz(12);
+function gather(e){const g=grab;g.on=true;swiped=true;clearTimeout(g.t);wake();buzz(12);free().forEach((_,n)=>hitDie('clink',.02+n*.035+Math.random()*.02,.1+n*.03,(n-2)*.15));
   g.home=dies.map(d=>{const r=d.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]});free().forEach(i=>{lean[i]=TILT;paint(i)});carry(0)}
 function carry(step){const g=grab,k=flipped()?-1:1,w=dies[0].offsetWidth;
   free().forEach((i,n)=>{const a=n*1.257+g.dist*.012,R=w*.62,j=calm?0:Math.min(9,step*.6),q=()=>(Math.random()*2-1)*j;
@@ -372,7 +408,10 @@ addEventListener('pointermove',e=>{const g=grab;if(!g||e.pointerId!==g.id)return
   const step=Math.hypot(e.clientX-g.x,e.clientY-g.y);g.x=e.clientX;g.y=e.clientY;
   if(!g.on){if(Math.hypot(g.x-g.x0,g.y-g.y0)<10)return;gather()}
   g.dist+=step;g.snd+=step;g.log.push([performance.now(),g.x,g.y]);if(g.log.length>8)g.log.shift();
-  if(g.snd>34){g.snd=0;knock(0,Math.min(.6,.15+step*.02));buzz(6)}
+  // in the hand: steady soft clinks, and a louder "ca-clink" each time the shake turns around
+  const dir=Math.sign(e.movementX||0),turned=dir&&g.dir&&dir!==g.dir;if(dir)g.dir=dir;
+  if(turned||g.snd>46){g.snd=0;const v=Math.min(.6,.1+step*.018)*(turned?1:.55),x=Math.random()*.5-.25;
+    hitDie('clink',0,v,x);hitDie(turned?'clunk':'clink',.018+Math.random()*.025,v*.55,-x);if(turned)hitDie('clink',.055+Math.random()*.03,v*.4,x);buzz(6)}
   carry(step)});
 function drop(e,cancel){const g=grab;if(!g||e.pointerId!==g.id)return;grab=null;clearTimeout(g.t);if(!g.on)return;
   setTimeout(()=>swiped=false,60);
@@ -390,7 +429,7 @@ $('dice').onclick=e=>{const b=e.target.closest('.die');if(!b||swiped)return;cons
   if(S.real){S.dice[i]=0;setDie(i,0)}else{if(!S.rolls)return;S.held[i]=S.held[i]?0:1;tone(S.held[i]?620:420,0,.09,'square',.07)}
   buzz(10);save();draw()};
 $('pad').innerHTML=[1,2,3,4,5,6].map(v=>`<button data-v="${v}">${v}</button>`).join('');
-$('pad').onclick=e=>{const v=+e.target.dataset.v,i=S.dice.indexOf(0);if(!v||i<0||busy)return;wake();S.undo=null;S.rolls=1;S.dice[i]=v;setDie(i,v);knock(0,.6);buzz(10);save();draw();if(ready())landed()};
+$('pad').onclick=e=>{const v=+e.target.dataset.v,i=S.dice.indexOf(0);if(!v||i<0||busy)return;wake();S.undo=null;S.rolls=1;S.dice[i]=v;setDie(i,v);hitDie('clunk',0,.5);buzz(10);save();draw();if(ready())landed()};
 $('card').onclick=e=>{const b=e.target.closest('[data-c]');if(b)score(+b.dataset.c)};
 $('roll').onclick=()=>roll();
 $('hint').onclick=e=>{if(e.target.id==='undo')undo()};
