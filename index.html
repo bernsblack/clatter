@@ -201,8 +201,8 @@ function pop(t){const e=$('pop');e.textContent=t;e.style.fontSize=t.length>5?'cl
 /* Real rounded dice without a library: one small hidden WebGL canvas ray-marches a rounded cube
    (so edges and corners have true normals), and each frame is copied into the five dice on the page.
    Axes follow CSS: x right, y down, z toward the viewer. Nothing is drawn while the dice are at rest. */
-const FS=`precision highp float;uniform mat3 R;uniform float res,held,blank;uniform vec3 glow;
-const float r=.42;
+const FS=`precision highp float;uniform mat3 R;uniform float res,held,blank;
+const float r=.34;
 float sd(vec3 p){vec3 q=abs(p)-(1.-r);return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
 float dots(vec2 u,float v,out vec2 c){c=vec2(9.);float s=.47;vec2 a=abs(u);
   if(v==1.||v==3.||v==5.)c=u;
@@ -219,12 +219,15 @@ void main(){vec2 u=(gl_FragCoord.xy/res*2.-1.)*vec2(1.65,-1.65);
   else if(a.x>a.y){v=p.x>0.?3.:4.;U=vec3(0.,0.,-sign(p.x));V=vec3(0.,1.,0.);}
   else{v=p.y<0.?2.:5.;U=vec3(1.,0.,0.);V=vec3(0.,0.,-sign(p.y));}
   vec2 c;float pr=dots(vec2(dot(p,U),dot(p,V)),v,c),e=min(px*1.1/max(-dot(R*n,d),.12),pr*.8),pip=(1.-smoothstep(pr-e,pr+e,length(c)))*(1.-blank);
-  n=normalize(n-(U*c.x+V*c.y)/pr*.75*pip);
-  vec3 N=R*n,L=normalize(vec3(-.5,-.75,.8)),E=-d;
-  float k=max(dot(N,L),0.),sp=pow(max(dot(N,normalize(L+E)),0.),70.);
-  vec3 ink=vec3(.13,.1,.2),ivory=vec3(1.),body=mix(ivory,ink*1.25,held),dot_=mix(ink,ivory,held);
-  vec3 shade=mix(vec3(.66,.61,.76),vec3(1.),smoothstep(-.1,.84,k));
-  vec3 col=mix(body,dot_,pip)*shade+glow*max(N.y,0.)*.2*(1.-.6*held)+vec3(sp)*mix(.25,.5,max(held,pip))+held*pow(1.-max(dot(N,E),0.),3.)*.22;
+  /* cartoon shading: flat faces, and a crisp band where the edge normals turn away, lighter toward the light */
+  vec3 N=R*n,A=abs(n);float k=dot(N,normalize(vec3(-.35,-.8,.6)));
+  float band=1.-smoothstep(.83,.87,max(A.x,max(A.y,A.z))),lit=smoothstep(.3,.42,k);
+  vec3 F=R*(a.z>a.x&&a.z>a.y?vec3(0.,0.,sign(p.z)):a.x>a.y?vec3(sign(p.x),0.,0.):vec3(0.,sign(p.y),0.));
+  float low=1.-smoothstep(-.25,.15,dot(F,normalize(vec3(-.35,-.8,.6))));
+  vec3 ink=vec3(.13,.1,.2);
+  vec3 face=mix(mix(vec3(1.),vec3(.945,.925,.975),low),mix(ink,vec3(.1,.07,.16),low),held);
+  vec3 edge=mix(mix(vec3(.83,.79,.9),vec3(.925,.905,.955),lit),mix(vec3(.03,.02,.06),vec3(.25,.21,.36),lit),held);
+  vec3 col=mix(mix(face,edge,band),mix(ink,vec3(1.),held),pip);
   gl_FragColor=vec4(min(col,1.)*cov,cov);}`;
 const gc=document.createElement('canvas');let gl=null,un={};
 function initGL(){try{gl=gc.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true});if(!gl)return;
@@ -232,7 +235,7 @@ function initGL(){try{gl=gc.getContext('webgl',{alpha:true,antialias:false,premu
   gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(P));gl=null;return}
   gl.useProgram(P);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.bindAttribLocation(P,0,'a');gl.vertexAttribPointer(gl.getAttribLocation(P,'a'),2,gl.FLOAT,false,0,0);
-  un={};for(const n of['R','res','held','blank','glow'])un[n]=gl.getUniformLocation(P,n)}catch(e){gl=null}}
+  un={};for(const n of['R','res','held','blank'])un[n]=gl.getUniformLocation(P,n)}catch(e){gl=null}}
 gc.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null});
 gc.addEventListener('webglcontextrestored',()=>{initGL();paintAll()});
 $('dice').innerHTML=[0,1,2,3,4].map(i=>`<button class="die" data-i="${i}"><span class="lift"><span class="hop"><canvas class="cube"></canvas></span></span></button>`).join('');
@@ -249,8 +252,7 @@ function paint(i){
   const D=Math.PI/180,[ax,ay]=now3[i],X=(ax)*D,Y=ay*D,T=TILT*D,cx=Math.cos(X),sx=Math.sin(X),cy=Math.cos(Y),sy=Math.sin(Y),ct=Math.cos(T),st=Math.sin(T);
   const m=[[cy,0,sy],[sx*sy,cx,-sx*cy],[-cx*sy,sx,cx*cy]],q=[m[0],m[1].map((n,k)=>ct*n-st*m[2][k]),m[1].map((n,k)=>st*n+ct*m[2][k])];
   gl.uniformMatrix3fv(un.R,false,[q[0][0],q[1][0],q[2][0],q[0][1],q[1][1],q[2][1],q[0][2],q[1][2],q[2][2]]);
-  const h=parseInt((document.body.style.getPropertyValue('--p')||COL[0]).slice(1),16);
-  gl.uniform3f(un.glow,(h>>16)/255,(h>>8&255)/255,(h&255)/255);gl.uniform1f(un.res,z);gl.uniform1f(un.held,held);gl.uniform1f(un.blank,v?0:1);
+  gl.uniform1f(un.res,z);gl.uniform1f(un.held,held);gl.uniform1f(un.blank,v?0:1);
   gl.drawArrays(gl.TRIANGLES,0,3);x.drawImage(gc,0,0)}
 const paintAll=()=>dies.forEach((_,i)=>paint(i));
 let turnRaf=0;function turning(t){turnRaf=0;let more=false;
