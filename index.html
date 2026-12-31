@@ -210,39 +210,80 @@ const name=p=>p.n.trim()||'Player '+(S.players.indexOf(p)+1);
 
 /* ---------- sound ---------- */
 let ac=null;
-const wake=()=>{if(S.mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}};
+const wake=()=>{if(S.mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{});if(!kit)setTimeout(makeKit,60)}catch(e){}};
 function tone(f,t=0,len=.16,type='triangle',v=.2,to=0){if(!ac||S.mute)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+len);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+len);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+len)}
-/* Dice sounds, modelled rather than sampled. Two hits: a "clunk" (die on wood: contact click whose brightness falls,
-   the die's own ring, and low table modes) and a "clink" (die on die: shorter and brighter). A few variants of each are
-   rendered once, then played at random pitch, loudness and brightness so no two rolls sound alike. */
+/* The sound the game uses. To change it, paste new settings from the dice sound lab here. */
+const SOUND={die:'bone',top:'felt',pitch:0,hard:0,body:0,ring:0,bright:0,bounce:0,rattle:0,knock:0,room:0};
+/* ===== Dice sound engine. The same code can drop into the game; all it needs is a settings object. =====
+   A hit = a contact pulse a fraction of a millisecond long. We hear (1) the pulse itself, as the die is jolted to a stop,
+   and (2) the surface ringing in reply, through ~36 resonances whose decay follows the material's internal friction:
+   decay time = 1 / (pi * frequency * loss). Harder contact means a shorter pulse, which means a brighter sound. */
+const DICE={ // tc contact ms, ring level / pitch / decay s of the die itself, mass
+  resin:{t:'Plastic',tc:.15,r:.03,f:7600,d:.0010,m:1,c:'#ffffff'},
+  wood:{t:'Wood',tc:.30,r:.10,f:3300,d:.0022,m:.65,c:'#f2c583'},
+  bone:{t:'Bone',tc:.12,r:.09,f:6100,d:.0018,m:1.1,c:'#fbf0d4'},
+  glass:{t:'Glass',tc:.075,r:.10,f:8300,d:.014,m:1.3,c:'#c4ebf7'},
+  metal:{t:'Metal',tc:.06,r:.13,f:6500,d:.030,m:2.4,c:'#b4bac9'}};
+const TOPS={ // lo lowest resonance Hz, loss internal friction, tilt dB/octave, body level, soft padding ms, e bounce
+  oak:{t:'Solid wood',lo:170,loss:.034,tilt:.4,body:1,soft:0,e:.5,c:'#e0914f'},
+  box:{t:'Hollow box',lo:115,loss:.022,tilt:-1.6,body:1.6,soft:.04,e:.48,c:'#d67a45'},
+  board:{t:'Game board',lo:140,loss:.075,tilt:-1,body:1.1,soft:.14,e:.4,c:'#f3ba4a'},
+  leather:{t:'Leather',lo:130,loss:.085,tilt:-1.8,body:.8,soft:.42,e:.33,c:'#d27a55'},
+  felt:{t:'Felt tray',lo:120,loss:.10,tilt:-2.4,body:.75,soft:.85,e:.26,c:'#35b3a4'},
+  stone:{t:'Stone',lo:620,loss:.012,tilt:1,body:.3,soft:0,e:.6,c:'#b9b3c6'}};
+const rr=(a,b)=>a+Math.random()*(b-a),x2=(v,k)=>Math.pow(2,v/k);
+function makeHit(P,sr,vel,clink){
+  const D=DICE[P.die],T=TOPS[P.top],n=sr*(clink?.09:.26)|0,F=new Float32Array(n),y=new Float32Array(n),shift=x2(P.pitch,12);
+  const soft=clink?0:T.soft,tc=Math.hypot(D.tc,soft)*x2(-P.hard,4.5)*Math.pow(vel,-.2)*(clink?.75:1)/1000;
+  // a cube never lands clean: a corner touches, then an edge or face slaps down within a few ms
+  const taps=[[.0004,1]],ch=Math.max(0,.45+P.rattle*.055);let at=.0004;
+  for(let i=0;i<3;i++)if(Math.random()<ch){at+=rr(.0011,.0052);taps.push([at,rr(.2,.65)*Math.pow(.7,i)])}
+  for(const[t,a]of taps){const w=tc*rr(.85,1.25),L=Math.max(2,Math.ceil(w*sr)),s=t*sr|0;let area=0;const p=[];
+    for(let i=0;i<=L;i++){const v=Math.pow(Math.max(0,Math.sin(Math.PI*i/L)),1.5)*(1+rr(-.18,.18));p.push(v);area+=v}
+    for(let i=0;i<=L&&s+i<n;i++)F[s+i]+=a*p[i]/area}
+  // 1. the jolt: sound pressure follows the change in force
+  const cg=(clink?1.5:.95)*x2(-P.body,8)*Math.min(1.6,.35+.09/(tc*1000));let prev=0;
+  for(let i=0;i<n;i++){y[i]=(F[i]-prev)*cg*.62+F[i]*cg*.22;prev=F[i]}
+  const mode=(f,amp,tau)=>{if(f>sr*.45||f<40)return;const w=6.28318*f/sr,r=Math.exp(-1/(tau*sr)),a1=2*r*Math.cos(w),a2=-r*r,g=amp*Math.sin(w);let u=0,v=0;
+    for(let i=0;i<n;i++){const o=a1*u+a2*v+g*F[i];v=u;u=o;y[i]+=o}};
+  // 2. the surface answering, struck in a different spot each time so the mix of resonances shifts
+  if(!clink){const N=36,loss=T.loss*x2(-P.ring,4),lo=T.lo*shift,hi=9000*Math.sqrt(shift),lv=T.body*x2(P.body,5)*Math.pow(D.m,.25)*.06,rad=1500*shift; // small surfaces hardly radiate their lowest notes
+    for(let k=0;k<N;k++){const f=lo*Math.pow(hi/lo,(k+rr(-.35,.35))/(N-1)),oct=Math.log2(Math.max(1,f/lo));
+      mode(f,lv*Math.pow(10,T.tilt*oct/20)*(.03+f*f/(f*f+rad*rad))*rr(.3,1)*(Math.random()<.5?-1:1),Math.min(.07,1/(Math.PI*f*loss)))}}
+  // 3. the die itself, only really audible for glass and metal
+  const dr=D.r*(clink?1.7:.8)*x2(P.ring,8);for(const[q,a]of[[1,1],[1.37,.7],[1.83,.45]])mode(D.f*shift*q*rr(.96,1.04),dr*a*rr(.5,1)*.55,D.d*x2(P.ring,5)*rr(.8,1.15));
+  // tone: one gentle low-pass, and trim rumble
+  const fc=Math.min(sr*.45,9500*x2(P.bright,4)*(.55+.45*vel)),c=1-Math.exp(-6.28318*fc/sr),hc=1-Math.exp(-6.28318*70/sr);let l=0,h=0;
+  for(let i=0;i<n;i++){l+=c*(y[i]-l);h+=hc*(l-h);y[i]=(l-h)*Math.min(1,(n-i)/(sr*.02))}
+  return y}
+function makeDiceKit(P,sr){const kit={clunk:[],clink:[]};
+  for(const v of[.2,.5,1])for(const k of['clunk','clink']){const set=[];for(let i=0;i<(k==='clunk'?5:3);i++)set.push(makeHit(P,sr,v,k==='clink'));
+    kit[k].push(set)}
+  // level by ear-sized loudness (loudest 12 ms), so louder never just sounds "better" when comparing
+  const loud=a=>{let m=0;const w=sr*.012|0;for(let s=0;s+w<a.length&&s<sr*.05;s+=w>>1){let e=0;for(let i=s;i<s+w;i++)e+=a[i]*a[i];m=Math.max(m,e/w)}return Math.sqrt(m)};
+  for(const k in kit)for(const set of kit[k]){const m=set.reduce((a,s)=>a+loud(s),0)/set.length||1;for(const s of set){let pk=0;for(const v of s)pk=Math.max(pk,Math.abs(v));const g=Math.min((k==='clink'?.1:.15)/m,.95/pk);for(let i=0;i<s.length;i++)s[i]*=g}}
+  return kit}
+/* the hits of one die in a throw: first touch at a, visible second landing at T, and the tumble between and after */
+function tumbleHits(P,T,force,x){const H=[],b=Math.max(.08,TOPS[P.top].e+P.bounce*.045),a=T*.535,hit=(t,v,k='clunk')=>H.push({t,v:Math.min(1,v),k,x});
+  hit(a,force*rr(.85,1));let g=rr(.05,.075)*(.55+b),t=a+g,v=force*rr(.4,.6)*(.5+b);
+  while(t<T*.95&&v>.05){hit(t,v);g*=rr(.72,1.02);t+=Math.max(.018,g);v*=(.42+.5*b)*rr(.8,1.15)}
+  if(Math.random()<.4+P.knock*.06)hit(a+rr(.0,.16),force*rr(.2,.45)*x2(P.knock,8),'clink');
+  hit(T*.985,force*rr(.4,.55)*(.55+.8*b));t=T*.985;g=rr(.045,.065)*(.6+.8*b);v=force*rr(.18,.28)*(.5+b);
+  while(v>.03&&g>.008){t+=g*rr(.88,1.12);hit(t,v);g*=.68+.12*b;v*=.5+.25*b}return H}
 let kit=null,bus=null;
-function makeKit(){const sr=ac.sampleRate,R=(a,b)=>a+Math.random()*(b-a);
-  const hit=(len,noise,f0,f1,modes)=>{const n=sr*len|0,b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);let lp=0,hp=0,peak=0;
-    const M=modes.map(([f,a,t])=>[f*R(.93,1.07)*6.2832/sr,a*R(.6,1.2),t*R(.8,1.2)*sr,R(0,.6)]);
-    for(let k=0;k<n;k++){const t=k/sr,c=1-Math.exp(-6.2832*(f1+(f0-f1)*Math.exp(-t/.004))/sr);
-      lp+=c*((Math.random()*2-1)-lp);hp+=.06*(lp-hp);let y=(lp-hp)*noise*Math.exp(-t/(len*.035+.0012));
-      for(const[w,a,T,p]of M)y+=a*Math.sin(w*k+p)*Math.exp(-k/T);
-      d[k]=y*Math.min(1,k/(sr*.0004))*Math.min(1,(n-k)/(sr*.004));peak=Math.max(peak,Math.abs(d[k]))}
-    for(let k=0;k<n;k++)d[k]/=peak;return b};
-  const many=(n,f)=>Array.from({length:n},f);
-  kit={clunk:many(7,()=>hit(.16,1.5,10000,3000,[[210,.16,.03],[340,.2,.024],[620,.26,.016],[980,.32,.011],[1550,.44,.008],[2400,.56,.0065],[3600,.44,.005],[5400,.26,.0035]])),
-       clink:many(6,()=>hit(.05,1.1,11000,7000,[[2500,.3,.004],[4300,.42,.0045],[6200,.34,.0035],[8700,.2,.0025]]))};
-  // a small wooden room, kept quiet
-  const n=sr*.14|0,ir=ac.createBuffer(2,n,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let k=0;k<n;k++){l+=.35*((Math.random()*2-1)*Math.exp(-k/(sr*.028))-l);d[k]=k<sr*.004?0:l}}
-  bus=ac.createGain();bus.gain.value=1.25;const wet=ac.createConvolver(),wg=ac.createGain(),cp=ac.createDynamicsCompressor();wet.buffer=ir;wg.gain.value=.3;
-  cp.threshold.value=-10;cp.ratio.value=5;cp.attack.value=.001;cp.release.value=.08;
-  bus.connect(cp);bus.connect(wet).connect(wg).connect(cp);cp.connect(ac.destination)}
-function hitDie(kind,t=0,v=.5,x=0){if(!ac||S.mute)return;if(!kit)makeKit();
-  const b=kit[kind],s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),n=ac.currentTime+Math.max(0,t);
-  s.buffer=b[Math.random()*b.length|0];s.playbackRate.value=.9+Math.random()*.22;f.type='lowpass';f.frequency.value=2600+11000*Math.min(1,v)**.7;f.Q.value=.3;g.gain.value=v;
-  let o=s.connect(f).connect(g);if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-.7,Math.min(.7,x));o=o.connect(p)}
-  o.connect(bus);s.start(n)}
-/* One die's landing. T is the length of its hop in seconds; .535 and 1 are when it visibly touches down */
-function tumble(i,T,force){const R=(a,b)=>a+Math.random()*(b-a),x=(i-2)*.26*(flipped()?-1:1),a=T*.535,p=force;
-  hitDie('clunk',a,p*R(.8,1),x);hitDie('clunk',a+R(.016,.034),p*R(.28,.5),x);hitDie('clunk',a+R(.06,.095),p*R(.14,.26),x);
-  if(Math.random()<.45)hitDie('clink',a+R(-.03,.12),p*R(.15,.35),x);
-  hitDie('clunk',T*.985,p*R(.42,.58),x);
-  let t=T*.985,g=R(.05,.07),v=p*R(.2,.3);while(v>.035){t+=g*R(.85,1.15);hitDie('clunk',t,v,x);g*=.74;v*=.62}} // rocks to rest
+function makeKit(){if(kit||!ac)return;const sr=ac.sampleRate,raw=makeDiceKit(SOUND,sr);kit={};
+  for(const k in raw)kit[k]=raw[k].map(set=>set.map(a=>{const b=ac.createBuffer(1,a.length,sr);b.getChannelData(0).set(a);return b}));
+  const n=sr*.22|0,ir=ac.createBuffer(2,n,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=.3*((Math.random()*2-1)*Math.exp(-i/(sr*.035))-l);d[i]=i<sr*.005?0:l}}
+  bus=ac.createGain();const cp=ac.createDynamicsCompressor(),cv=ac.createConvolver(),wet=ac.createGain(),out=ac.createGain();
+  cp.threshold.value=-9;cp.ratio.value=4;cp.attack.value=.002;cp.release.value=.07;out.gain.value=.95;cv.buffer=ir;wet.gain.value=.24*x2(SOUND.room,3.5);
+  bus.connect(cp);bus.connect(cv).connect(wet).connect(cp);cp.connect(out).connect(ac.destination)}
+function hitDie(kind,t=0,v=.5,x=0){if(!ac||S.mute)return;makeKit();v=Math.min(1,v);
+  const set=kit[kind][v<.32?0:v<.7?1:2],s=ac.createBufferSource(),g=ac.createGain();
+  s.buffer=set[Math.random()*set.length|0];s.playbackRate.value=rr(.95,1.06);g.gain.value=1.3*Math.pow(v,1.25);
+  let o=s.connect(g);if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-.7,Math.min(.7,x));o=o.connect(p)}
+  o.connect(bus);s.start(ac.currentTime+Math.max(0,t))}
+/* one die's landing; T is the length of its hop in seconds, so the hits line up with what you see */
+const tumble=(i,T,force)=>tumbleHits(SOUND,T,force,(i-2)*.26*(flipped()?-1:1)).forEach(h=>hitDie(h.k,h.t,h.v,h.x));
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const arp=(a,g=.08)=>a.forEach((f,i)=>tone(f,i*g,.25));
 
