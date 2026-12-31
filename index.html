@@ -120,7 +120,7 @@ de.classList.toggle('edge',!!app&&!navigator.standalone&&short<20)};edge();addEv
 <button class="sw" id="flipS" role="switch"><span>Flip the screen between turns<small>Arrows set each player's side</small></span><i></i></button>
 <button class="sw" id="throwS" role="switch"><span>Throw the dice by hand<small>Hold the dice, drag and let go</small></span><i></i></button>
 <button class="sw" id="realS" role="switch"><span>Use real dice<small>Tap in your rolls to keep score</small></span><i></i></button>
-<button class="big" id="start" style="flex:none">Start game</button></section>
+<button class="big" id="start" style="flex:none">Start game</button><button class="ver"></button></section>
 <section class="panel" id="overP"><div id="win"></div><input type="file" id="cam" accept="image/*" capture="user" hidden><div id="ranks" style="display:grid;gap:8px"></div>
 <button class="big" id="again" style="flex:none">Play again</button><button class="big alt" id="cupO" style="flex:none">Leaderboard</button><button class="big alt" id="undoO" style="flex:none">Undo last score</button><button class="big alt" id="newO" style="flex:none">Change players</button></section>
 
@@ -143,8 +143,9 @@ details p{font-weight:600;font-size:16px;line-height:1.45;padding-top:8px}summar
 <p>Roll up to three times a turn. Tap dice to hold them before you roll again. Swipe up on the dice to roll, or, with hand throwing on, press the dice, shake them around and let go. Then tap a box to score, even if it's worth zero. Each box is used once, and the highest total after 13 rounds wins.</p>
 <p>The number boxes add up matching dice. Reach 63 there for a 35 point bonus. Three and four of a kind, and Chance, add all five dice. Full house is 25, a small straight (four in a row) 30, a large straight 40, and five of a kind is a Clatter, worth 50.</p>
 <p>Roll another Clatter after scoring 50 for one and you get 100 extra. If the Clatter box is already used, you must take the matching number box if it's open. Otherwise it's a wild card for the right-hand boxes at full value, then any number box for zero.</p></details>
-<button class="big alt" id="quit">End game</button><button class="big" data-x>Back to the game</button></div></div>
+<button class="big alt" id="quit">End game</button><button class="big" data-x>Back to the game</button><button class="ver"></button></div></div>
 <style>
+.ver{flex:none;min-height:44px;font-size:14px;font-weight:600;color:#564f6b;text-align:center}
 #start{position:sticky;bottom:0;z-index:1;box-shadow:0 5px 0 #0004,0 0 0 16px #fff}#add,#start{flex:none}
 /* short phones: everything tightens so the whole card stays on screen */
 @media(max-height:740px){#tray{flex-basis:122px;min-height:122px;gap:10px}.play #who{font-size:25px}#dice{--s:min(15vw,62px)}
@@ -541,6 +542,14 @@ function deal(){S.players.forEach(p=>{if(!who(p.pid))p.pid=null});S.players.forE
   save();draw();face();arp([392,523,659])}
 function undo(){if(!S.undo||busy)return;clearTimeout(timer);const was={flip:S.flip,mute:S.mute},P=S.players;if(S.phase==='over')unrecord(S.gid);S={...JSON.parse(S.undo),...was};S.players.forEach((p,i)=>{p.n=P[i].n;p.pid=P[i].pid});S.dice.forEach((v,i)=>setDie(i,v));save();draw();face();tone(500,0,.2,'sine',.2,250)}
 function lobby(){clearTimeout(timer);busy=false;S.phase='setup';S.undo=null;S.first=0;S.held=[0,0,0,0,0];if(S.dice.includes(0))S.dice=[5,2,6,3,4];S.dice.forEach((v,i)=>setDie(i,v));save();draw();face()}
+
+/* ---------- version: the build fills this in; tapping it asks the live site for the newest one ---------- */
+const VERSION={n:9,d:'31 Dec 2026, 15:06'};
+const vers=[...document.querySelectorAll('.ver')],verText=t=>vers.forEach(b=>b.textContent=t),verName=v=>`Version ${v.n}, ${v.d}`;
+let newer=false;verText(verName(VERSION));
+vers.forEach(b=>b.onclick=async()=>{if(newer){save();location.reload();return}if(framed)return;verText('Checking...');
+  try{const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const v=await r.json();newer=+v.n>VERSION.n;
+    verText(newer?`Version ${+v.n} is out, tap to update`:verName(VERSION)+' (latest)')}catch(e){verText(verName(VERSION)+" (couldn't check)")}});
 
 /* ---------- input ---------- */
 let sy=0,swiped=false,grab=null;const flipped=()=>((rot%360)+360)%360===180;

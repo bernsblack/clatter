@@ -27,7 +27,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || (url.origin !== location.origin && !isFont(url))) return;
+  if (e.request.method !== 'GET' || (url.origin !== location.origin && !isFont(url)) || url.pathname.endsWith('/version.json')) return;
   const key = e.request.mode === 'navigate' ? './' : e.request;
   const fresh = caches.open(CACHE).then(async cache => {
     const res = await fetch(e.request, isFont(url) ? undefined : { cache: 'no-cache' });
