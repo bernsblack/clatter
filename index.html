@@ -240,7 +240,7 @@ gc.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null});
 gc.addEventListener('webglcontextrestored',()=>{initGL();paintAll()});
 $('dice').innerHTML=[0,1,2,3,4].map(i=>`<button class="die" data-i="${i}"><span class="lift"><span class="hop"><canvas class="cube"></canvas></span></span></button>`).join('');
 const dies=[...document.querySelectorAll('.die')],ang=dies.map(()=>[0,0]),now3=dies.map(()=>[0,0]),spins=dies.map(()=>null);
-const TILT=-13; // rest pose leans back a touch, so the top edge shows
+const TILT=-13,lean=dies.map(()=>0); // dice lean back while they move, and face you squarely at rest
 function paint(i){
   const c=dies[i].querySelector('canvas'),w=dies[i].offsetWidth;if(!w)return;
   const z=Math.round(w*1.54*Math.min(devicePixelRatio||1,2.5));if(c.width!==z)c.width=c.height=z;
@@ -249,14 +249,15 @@ function paint(i){
     const a=z*.18,b=z*.64;x.fillStyle=held?'#211a33':'#fff';x.beginPath();x.roundRect?x.roundRect(a,a,b,b,b*.2):x.rect(a,a,b,b);x.fill();x.fillStyle=held?'#fff':'#211a33';
     PIP[v].forEach(k=>{x.beginPath();x.arc(a+b*(.24+k%3*.26),a+b*(.24+(k/3|0)*.26),b*.09,0,7);x.fill()});return}
   if(gc.width!==z)gc.width=gc.height=z;gl.viewport(0,0,z,z);
-  const D=Math.PI/180,[ax,ay]=now3[i],X=(ax)*D,Y=ay*D,T=TILT*D,cx=Math.cos(X),sx=Math.sin(X),cy=Math.cos(Y),sy=Math.sin(Y),ct=Math.cos(T),st=Math.sin(T);
+  const D=Math.PI/180,[ax,ay]=now3[i],X=(ax)*D,Y=ay*D,T=lean[i]*D,cx=Math.cos(X),sx=Math.sin(X),cy=Math.cos(Y),sy=Math.sin(Y),ct=Math.cos(T),st=Math.sin(T);
   const m=[[cy,0,sy],[sx*sy,cx,-sx*cy],[-cx*sy,sx,cx*cy]],q=[m[0],m[1].map((n,k)=>ct*n-st*m[2][k]),m[1].map((n,k)=>st*n+ct*m[2][k])];
   gl.uniformMatrix3fv(un.R,false,[q[0][0],q[1][0],q[2][0],q[0][1],q[1][1],q[2][1],q[0][2],q[1][2],q[2][2]]);
   gl.uniform1f(un.res,z);gl.uniform1f(un.held,held);gl.uniform1f(un.blank,v?0:1);
   gl.drawArrays(gl.TRIANGLES,0,3);x.drawImage(gc,0,0)}
 const paintAll=()=>dies.forEach((_,i)=>paint(i));
 let turnRaf=0;function turning(t){turnRaf=0;let more=false;
-  spins.forEach((s,i)=>{if(!s)return;const k=Math.min(1,Math.max(0,(t-s.t)/s.d)),e=1-(1-k)**2.6;now3[i]=[0,1].map(a=>s.a[a]+(s.b[a]-s.a[a])*e);paint(i);if(k<1)more=true;else spins[i]=null});
+  spins.forEach((s,i)=>{if(!s)return;const k=Math.min(1,Math.max(0,(t-s.t)/s.d)),e=1-(1-k)**2.6;now3[i]=[0,1].map(a=>s.a[a]+(s.b[a]-s.a[a])*e);
+    const q=Math.max(0,(k-.6)/.4),z=q*q*(3-2*q);lean[i]=(s.l+(TILT-s.l)*Math.min(1,k*6))*(1-z);paint(i);if(k<1)more=true;else spins[i]=null});
   if(more)turnRaf=requestAnimationFrame(turning)}
 const sized=new ResizeObserver(paintAll);sized.observe($('dice'));
 function setDie(i,v,spin,vec){const from=now3[i],t=ROT[v];
@@ -266,11 +267,11 @@ function setDie(i,v,spin,vec){const from=now3[i],t=ROT[v];
   const to=ang[i]=[near(from[0],t[0],spin?s():0),near(from[1],t[1],spin?s():0)];
   const hop=dies[i].querySelector('.hop');
   if(spin&&!calm){const D=560+i*85,at=hop.style.transform||'none',r=()=>Math.random()*30-15;hop.style.transform='';
-    spins[i]={a:from,b:to,t:performance.now(),d:D+60};if(!turnRaf)turnRaf=requestAnimationFrame(turning);
+    spins[i]={a:from,b:to,l:lean[i],t:performance.now(),d:D+60};if(!turnRaf)turnRaf=requestAnimationFrame(turning);
     const mid=vec?`translate(${vec[0]+r()*2-(i-2)*18}px,${vec[1]+r()}px) rotate(${r()*3}deg)`:`translate(${r()}px,-74px) rotate(${r()}deg)`;
     hop.animate([{transform:at},{transform:mid,offset:.35,easing:'ease-in'},{transform:'translateY(0)',offset:.72},{transform:'translateY(-13px)',offset:.85},{transform:'none'}],{duration:D+90,easing:'ease-out'});
     knock(D*.72/1000,.6);knock(D/1000,.3)}
-  else{spins[i]=null;now3[i]=to;paint(i)}
+  else{spins[i]=null;now3[i]=to;lean[i]=0;paint(i)}
   hop.style.transform='';dies[i].classList.toggle('blank',!v)}
 function rnd(){const a=new Uint8Array(1);do crypto.getRandomValues(a);while(a[0]>251);return a[0]%6+1}
 
@@ -357,11 +358,11 @@ const tray=$('tray');
 /* Hand throwing: press the dice, they gather under the finger and rattle; letting go after a real drag throws them that way */
 const free=()=>dies.map((_,i)=>i).filter(i=>S.phase!=='play'||!S.rolls||!S.held[i]);
 function gather(e){const g=grab;g.on=true;swiped=true;clearTimeout(g.t);wake();buzz(12);
-  g.home=dies.map(d=>{const r=d.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]});carry(0)}
+  g.home=dies.map(d=>{const r=d.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]});free().forEach(i=>{lean[i]=TILT;paint(i)});carry(0)}
 function carry(step){const g=grab,k=flipped()?-1:1,w=dies[0].offsetWidth;
   free().forEach((i,n)=>{const a=n*1.257+g.dist*.012,R=w*.62,j=calm?0:Math.min(9,step*.6),q=()=>(Math.random()*2-1)*j;
     dies[i].querySelector('.hop').style.transform=`translate(${(g.x-g.home[i][0])*k+Math.cos(a)*R+q()}px,${(g.y-g.home[i][1])*k+Math.sin(a)*R*.8-w*.3+q()}px) rotate(${q()*4+Math.sin(g.dist*.03+n)*18}deg)`})}
-function settle(){dies.forEach(d=>{const h=d.querySelector('.hop'),f=h.style.transform;h.style.transform='';if(f&&!calm)h.animate([{transform:f},{transform:'none'}],{duration:220,easing:'ease-out'})})}
+function settle(){dies.forEach((d,i)=>{lean[i]=0;paint(i);const h=d.querySelector('.hop'),f=h.style.transform;h.style.transform='';if(f&&!calm)h.animate([{transform:f},{transform:'none'}],{duration:220,easing:'ease-out'})})}
 tray.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;swiped=false;
   if(!S.throw){sy=e.clientY;return}
   if(S.phase==='play'?!canRoll():S.phase!=='setup')return;
