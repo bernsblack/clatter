@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Clatter dice game</title>
-<meta name="claude:search" content="Clatter is a pass-and-play dice game for one to eight people sharing one phone, in the family of Yacht and other five-dice, thirteen-category score games. Players roll with a button or by dragging and throwing tumbling 3D dice, hold the ones they like, fill a score card, and the screen spins around to face the next player. It has bright player colours, sound, confetti, undo and a mode for scoring real dice.">
+<meta name="claude:search" content="Clatter is a pass-and-play dice game for one to eight people sharing one phone, in the family of Yacht and other five-dice, thirteen-category score games. Players roll with a button or by dragging and throwing tumbling 3D dice, hold the ones they like, fill a score card, and the screen spins around to face the next player. It has bright player colours, sound, confetti, undo, a mode for scoring real dice, and a leaderboard with winner selfies kept on the device.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="A pass-and-play dice game for one phone.">
 <meta name="theme-color" content="#ff7a59">
@@ -30,19 +30,19 @@ h1,h2,p{margin:0}h1,h2{font:400 34px/1.05 var(--show)}
 .big:disabled{opacity:.45}
 .alt{background:var(--soft);color:var(--ink);box-shadow:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><style>.edge body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}</style>
+</style><style>.edge body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}.edge.ios body{padding-bottom:env(safe-area-inset-bottom)}</style>
 <script>
 // Only make room for system bars when the page really runs underneath them. Firefox on Android reports
 // the nav bar as an inset even when the page already stops above it, which left an empty strip.
 {const edge=()=>{const app=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches||navigator.standalone;
-document.documentElement.classList.toggle('edge',!!app&&Math.max(screen.width,screen.height)-Math.max(innerWidth,innerHeight)<20)};edge();addEventListener('resize',edge)}
+document.documentElement.classList.toggle('ios',!!navigator.standalone);document.documentElement.classList.toggle('edge',!!app&&Math.max(screen.width,screen.height)-Math.max(innerWidth,innerHeight)<20)};edge();addEventListener('resize',edge)}
 </script></head><body><div id="app">
 
 <style>
 #bar{display:flex;gap:8px;padding:10px 12px 0;align-items:center}
 #chips{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 #chips button{flex:none;min-height:44px;padding:3px 12px;border-radius:14px;background:#ffffff70;text-align:left;line-height:1.15;max-width:130px}
-#chips span{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chips div{min-width:0}#chips div span{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #chips b{font:400 17px/1 var(--show)}
 #chips .on{background:var(--ink);color:#fff}
 .ic{flex:none;width:44px;height:44px;border-radius:14px;background:#ffffff70;display:grid;place-items:center}
@@ -73,7 +73,7 @@ document.documentElement.classList.toggle('edge',!!app&&Math.max(screen.width,sc
 #pad{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
 #pad button{height:56px;border-radius:14px;background:var(--ink);color:#fff;font:400 24px/1 var(--show)}
 </style>
-<section id="tray"><h1 id="who">Clatter</h1><div id="dice"></div><div id="pop" aria-live="polite"></div></section>
+<section id="tray"><button class="ic" id="cupB" aria-label="Leaderboard"><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500c0 3 1.500 4.500 3.800 4.700M17 6h3.500c0 3-1.500 4.500-3.800 4.700M12 15v4M8 20h8"/></svg></button><h1 id="who">Clatter</h1><div id="dice"></div><div id="pop" aria-live="polite"></div></section>
 <section id="act"><p id="hint"></p><button class="big" id="roll">Roll</button><div id="tip" hidden></div><div id="pad" hidden></div></section>
 
 <style>
@@ -110,14 +110,14 @@ document.documentElement.classList.toggle('edge',!!app&&Math.max(screen.width,sc
 .rank div{position:relative;display:flex;gap:10px;align-items:center;min-height:52px;padding:0 14px}
 .rank span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank small{font-size:13px}.rank b{font:400 24px/1 var(--show)}
 </style>
-<section class="panel" id="setP"><div id="pls" style="display:grid;gap:8px"></div>
+<section class="panel" id="setP"><div id="pls" style="display:grid;gap:8px"></div><div id="saved"></div>
 <button class="big alt" id="add" style="flex:none">Add player</button>
 <button class="sw" id="flipS" role="switch"><span>Flip the screen between turns<small>Arrows set each player's side</small></span><i></i></button>
 <button class="sw" id="throwS" role="switch"><span>Throw the dice by hand<small>Hold the dice, drag and let go</small></span><i></i></button>
 <button class="sw" id="realS" role="switch"><span>Use real dice<small>Tap in your rolls to keep score</small></span><i></i></button>
 <button class="big" id="start" style="flex:none">Start game</button></section>
-<section class="panel" id="overP"><div id="ranks" style="display:grid;gap:8px"></div>
-<button class="big" id="again" style="flex:none">Play again</button><button class="big alt" id="undoO" style="flex:none">Undo last score</button><button class="big alt" id="newO" style="flex:none">Change players</button></section>
+<section class="panel" id="overP"><div id="win"></div><input type="file" id="cam" accept="image/*" capture="user" hidden><div id="ranks" style="display:grid;gap:8px"></div>
+<button class="big" id="again" style="flex:none">Play again</button><button class="big alt" id="cupO" style="flex:none">Leaderboard</button><button class="big alt" id="undoO" style="flex:none">Undo last score</button><button class="big alt" id="newO" style="flex:none">Change players</button></section>
 
 <style>
 .ov{position:absolute;inset:0;background:#211a33b0;z-index:5;display:flex;align-items:flex-end}
@@ -133,7 +133,7 @@ details p{font-weight:600;font-size:16px;line-height:1.45;padding-top:8px}summar
 <div class="ov" id="sheet" hidden><div role="dialog" aria-label="Score sheet"><h2>Score sheet</h2><div class="scroll"><table id="tab"></table></div><button class="big" data-x>Back to the game</button></div></div>
 <div class="ov" id="menu" hidden><div role="dialog" aria-label="Menu"><h2>Menu</h2>
 <button class="sw" id="flipM" role="switch"><span>Flip the screen between turns</span><i></i></button>
-<button class="big alt" id="sheetB">Score sheet</button>
+<button class="big alt" id="sheetB">Score sheet</button><button class="big alt" id="cupM">Leaderboard</button>
 <details><summary>How to play</summary>
 <p>Roll up to three times a turn. Tap dice to hold them before you roll again. Swipe up on the dice to roll, or, with hand throwing on, press the dice, shake them around and let go. Then tap a box to score, even if it's worth zero. Each box is used once, and the highest total after 13 rounds wins.</p>
 <p>The number boxes add up matching dice. Reach 63 there for a 35 point bonus. Three and four of a kind, and Chance, add all five dice. Full house is 25, a small straight (four in a row) 30, a large straight 40, and five of a kind is a Clatter, worth 50.</p>
@@ -153,6 +153,30 @@ details p{font-weight:600;font-size:16px;line-height:1.45;padding-top:8px}summar
 #bar,#tray,#act{grid-column:1}#tray{max-height:none;min-height:0}#bar{grid-row:1}#tray{grid-row:2}#act{grid-row:3}.setup #tray,.over #tray{grid-row:1/4}
 #dice{--s:min(7.6vw,62px);gap:1.5vw}.panel{grid-column:2;grid-row:1/4;border-radius:24px 0 0 24px;align-content:center}#cardP{display:grid}}
 </style>
+<style>
+#cupB{position:absolute;top:10px;right:12px;z-index:2}.play #cupB,.over #cupB{display:none}
+.av{flex:none;display:grid;place-items:center;width:var(--w,44px);height:var(--w,44px);border-radius:50%;background:var(--c);border:calc(var(--w,44px)*.07 + 1px) solid var(--c);font:400 calc(var(--w,44px)*.45)/1 var(--show);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+#chips button{display:flex;align-items:center;gap:7px}#chips .av{margin-left:-6px}
+.dot{display:grid;place-items:center}
+#saved{flex:none}#saved p{font-size:14px;font-weight:600;color:var(--dim)}#saved div{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+#saved button{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;border-radius:22px;background:var(--soft);padding:0 14px 0 6px;font-size:15px}
+#win{flex:none;display:flex;align-items:center;gap:14px;background:var(--soft);border-radius:20px;padding:12px}
+#win>div{flex:1;display:grid;gap:8px;line-height:1.25}#win .big{min-height:48px;font-size:18px}
+.f{display:flex;gap:8px}.f input{flex:1;height:48px;border:0;border-radius:14px;padding:0 14px;font-size:17px;background:#fff;user-select:text;-webkit-user-select:text}.f .big{width:auto;padding:0 18px;flex:none}
+#board>div{height:92%;align-content:start}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:16px;padding:4px}.tabs button{min-height:44px;border-radius:13px}.tabs [aria-pressed=true]{background:var(--ink);color:#fff}
+.top{display:flex;align-items:center;gap:16px;width:100%;border-radius:20px;padding:14px;text-align:left}.top b{font:400 46px/1 var(--show);display:block}
+.lb{display:grid}.lb button{display:flex;align-items:center;gap:11px;min-height:60px;text-align:left;border-bottom:2px solid var(--soft);width:100%}
+.lb em{font:400 17px/1 var(--show);width:22px;text-align:center;color:var(--dim)}.lb span:not(.av){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.lb b{font:400 23px/1 var(--show)}.lb small,.top small{display:block;font-size:13.5px;font-weight:600;color:#564f6b;overflow:hidden;text-overflow:ellipsis}
+.pic{width:min(100%,340px);aspect-ratio:1;object-fit:cover;border-radius:24px;justify-self:center;border:6px solid var(--c)}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.st div{background:var(--soft);border-radius:14px;padding:10px 4px;font-size:14px;line-height:1.3}.st b{display:block;font:400 25px/1.1 var(--show)}
+#board .big{min-height:50px}.note{font-weight:600;font-size:15px;color:#564f6b}.hd{display:flex;align-items:center;gap:12px}.hd h2{flex:1;font-size:29px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hd .ic{background:var(--soft)}
+</style>
+<div class="ov" id="zero" hidden><div role="alertdialog" aria-labelledby="zT" aria-describedby="zP"><h2 id="zT"></h2><p class="note" id="zP" style="font-size:17px"></p><button class="big" id="zNo">Pick something else</button><button class="big alt" id="zYes"></button></div></div>
+<div class="ov" id="board" hidden><div role="dialog" aria-label="Leaderboard" id="bIn"></div></div>
+<input type="file" id="resF" accept="application/json,.json" hidden>
 <canvas id="fx"></canvas>
 </div>
 
@@ -326,7 +350,7 @@ function draw(){
   if(g==='over'){const w=winners();$('who').textContent=S.players.length<2?`${total(p)} points!`:w.length>1?"It's a tie!":name(w[0])+' wins!';drawOver()}
   if(!play)return;
   $('who').textContent=S.players.length<2?name(p):name(p)+"'s turn";
-  $('chips').innerHTML=S.players.map((q,i)=>`<button class="${i===S.turn?'on':''}" aria-label="Score sheet, ${esc(name(q))} ${total(q)}"><span>${esc(name(q))}</span><b>${total(q)}</b></button>`).join('');
+  $('chips').innerHTML=S.players.map((q,i)=>`<button class="${i===S.turn?'on':''}" aria-label="Score sheet, ${esc(name(q))} ${total(q)}">${q.pid&&facePic(q.pid)?av(q.n,q.c,facePic(q.pid),32):''}<div><span>${esc(name(q))}</span><b>${total(q)}</b></div></button>`).join('');
   const on=$('chips').children[S.turn];$('chips').scrollLeft=on.offsetLeft-$('chips').offsetLeft-60;
   const canUndo=S.undo&&S.rolls===0&&!busy,left=3-S.rolls;
   $('hint').innerHTML=canUndo?'<button id="undo" style="text-decoration:underline;padding:10px 20px;margin:-10px 0">Undo last score</button>':S.real?(ready()?'Pick a box to score, or tap a die to change it':'Tap in the dice you rolled'):busy?'':S.rolls===0?S.throw?'Three throws a turn':'Three rolls. Make them count.':left?'Tap dice to hold them, or pick a box':'Pick a box to score';
@@ -341,13 +365,92 @@ function drawCard(p){
   const u=upper(p);
   $('card').innerHTML=[0,1,2,3,4,5].map(row).join('')+`<div class="row bonus"><div><span>${u>=63?'Bonus +35':'Bonus at 63'}</span><b style="font-size:16px">${u}</b></div><div class="track"><i style="width:${Math.min(100,u/63*100)}%"></i></div></div>`+[6,7,8,9,10,11,12].map(row).join('')}
 function drawSetup(){
-  $('pls').innerHTML=S.players.map((p,i)=>`<div class="pl"><button class="dot" data-col="${i}" style="background:${COL[p.c]}" aria-label="Change colour"></button><input id="pn${i}" data-n="${i}" maxlength="14" autocomplete="off" aria-label="Name of player ${i+1}" placeholder="Player ${i+1}" value="${esc(p.n)}">${S.flip?`<button class="ic" data-side="${i}" aria-label="Sits on the ${p.side?'far':'near'} side"><svg viewBox="0 0 24 24"><path d="${p.side?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}"/></svg></button>`:''}${S.players.length>1?`<button class="ic" data-del="${i}" aria-label="Remove player ${i+1}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:''}</div>`).join('');
-  $('add').hidden=S.players.length>7}
+  $('pls').innerHTML=S.players.map((p,i)=>`<div class="pl"><button class="dot" data-col="${i}" style="background:${COL[p.c]}" aria-label="Change colour">${p.pid&&facePic(p.pid)?av(p.n,p.c,facePic(p.pid),40):''}</button><input id="pn${i}" data-n="${i}" maxlength="14" autocomplete="off" aria-label="Name of player ${i+1}" placeholder="Player ${i+1}" value="${esc(p.n)}">${S.flip?`<button class="ic" data-side="${i}" aria-label="Sits on the ${p.side?'far':'near'} side"><svg viewBox="0 0 24 24"><path d="${p.side?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}"/></svg></button>`:''}${S.players.length>1?`<button class="ic" data-del="${i}" aria-label="Remove player ${i+1}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:''}</div>`).join('');
+  $('add').hidden=S.players.length>7;
+  const out=S.players.length>7&&S.players.every(p=>p.n.trim())?[]:people.filter(q=>!S.players.some(p=>p.pid===q.id||same(p.n,q.n))).sort((a,b)=>stats(b.id).t-stats(a.id).t);
+  $('saved').innerHTML=out.length?'<div>'+out.map(q=>`<button data-id="${q.id}" aria-label="Add ${esc(q.n)}">${av(q.n,q.c,facePic(q.id),34)}${esc(q.n)}</button>`).join('')+'</div>':people.length?'':'<p>Fill in names to save scores to the leaderboard</p>'}
 const winners=()=>{const m=Math.max(...S.players.map(total));return S.players.filter(p=>total(p)===m)};
 function drawOver(){const r=[...S.players].sort((a,b)=>total(b)-total(a)),m=Math.max(1,total(r[0]));
-  $('ranks').innerHTML=r.map(p=>`<div class="rank"><i style="width:${total(p)/m*100}%;background:${COL[p.c]}"></i><div><span>${esc(name(p))}</span>${p.wins?`<small>${p.wins} ${p.wins>1?'wins':'win'}</small>`:''}<b>${total(p)}</b></div></div>`).join('')}
+  drawWin();$('ranks').innerHTML=r.map(p=>`<div class="rank"><i style="width:${total(p)/m*100}%;background:${COL[p.c]}"></i><div><span>${esc(name(p))}</span>${p.wins?`<small>${p.wins} ${p.wins>1?'wins':'win'}</small>`:''}<b>${total(p)}</b></div></div>`).join('')}
 function drawSheet(){const cell=v=>`<td>${v??''}</td>`,P=S.players,line=(t,f)=>`<tr><td>${t}</td>${P.map(p=>cell(f(p))).join('')}</tr>`;
   $('tab').innerHTML=`<thead><tr><th></th>${P.map(p=>`<th style="background:${COL[p.c]}">${esc(name(p))}</th>`).join('')}</tr></thead><tbody>${CAT.map((c,i)=>line(c,p=>p.sc[i])+(i===5?line('Bonus',p=>upper(p)>=63?35:upper(p)+'/63'):'')).join('')}${line('Extra Clatters',p=>p.extra?p.extra*100:'')}${line('Total',total)}</tbody>`}
+
+/* ---------- leaderboard: saved players and results in localStorage, selfies in IndexedDB, all on this device ---------- */
+const load=(k)=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[]}catch(e){return[]}};
+let people=load('clatter-people'),results=load('clatter-results'); // person {id,n,c}; result {g game,p person,s score,x clatters,w won,o players,t time,k photo}
+const keep=()=>{try{localStorage.setItem('clatter-people',JSON.stringify(people));localStorage.setItem('clatter-results',JSON.stringify(results));return true}catch(e){return false}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pics=new Map();let db=null;
+const store=m=>db&&db.transaction('photos',m).objectStore('photos');
+function openPics(){try{const q=indexedDB.open('clatter',1);q.onupgradeneeded=()=>q.result.createObjectStore('photos');
+  q.onsuccess=()=>{db=q.result;const c=store('readonly').openCursor();c.onsuccess=()=>{const k=c.result;if(k){if(!pics.has(k.key))pics.set(k.key,k.value);k.continue()}else{draw();if(!$('board').hidden)drawBoard()}}}}catch(e){}}
+const putPic=(k,d)=>{pics.set(k,d);try{const q=store('readwrite');q&&q.put(d,k)}catch(e){}};
+const sweep=()=>{const used=new Set(results.map(x=>x.k));for(const k of[...pics.keys()])if(!used.has(k)){pics.delete(k);try{const q=store('readwrite');q&&q.delete(k)}catch(e){}}};
+const who=id=>people.find(q=>q.id===id);
+const facePic=id=>{let b=null;for(const x of results)if(x.p===id&&pics.has(x.k)&&(!b||x.t>b.t))b=x;return b?pics.get(b.k):''};
+const av=(n,c,pic,w)=>`<span class="av" style="--w:${w}px;--c:${COL[c]}">${pic?`<img src="${pic}" alt="">`:esc([...n.trim()][0]||'?').toUpperCase()}</span>`;
+const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+/* tie a seat at the table to a saved player: same name (any capitals) is the same person */
+function link(p){if(!p.n.trim()){p.pid=null;return}
+  const taken=id=>S.players.some(q=>q!==p&&q.pid===id);let q=who(p.pid);if(q&&same(q.n,p.n)&&!taken(q.id)){q.c=p.c;return}
+  const base=p.n.trim();let n=base,i=2;while((q=people.find(z=>same(z.n,n)))&&taken(q.id))n=base.slice(0,12)+' '+i++;
+  if(!q)people.push(q={id:uid(),n,c:p.c});q.c=p.c;p.n=q.n;p.pid=q.id}
+function record(){S.gid=S.gid||uid();const W=winners(),old=results.filter(x=>x.g===S.gid),t=old[0]?old[0].t:Date.now(),k=(old.find(x=>x.k)||{}).k;
+  results=results.filter(x=>x.g!==S.gid);
+  S.players.forEach(p=>{link(p);if(p.pid)results.push({g:S.gid,p:p.pid,s:total(p),x:(p.sc[11]===50?1:0)+p.extra,w:S.players.length>1&&W.includes(p)?1:0,o:S.players.length,t,...(k&&W.includes(p)?{k}:{})})});keep()}
+function unrecord(g){if(!g||!results.some(x=>x.g===g))return;results=results.filter(x=>x.g!==g);keep();sweep()}
+function drawWin(){const W=winners(),w=W[0],named=W.filter(p=>p.pid),row=results.find(x=>x.g===S.gid&&x.k&&pics.has(x.k)),others=results.filter(x=>x.g!==S.gid).map(x=>x.s),top=others.length&&total(w)>Math.max(...others);
+  $('win').innerHTML=av(name(w),w.c,row?pics.get(row.k):'',92)+`<div>${named.length?`<span>${top?'New high score!':W.length>1?'Winners, squeeze in!':'Saved to the leaderboard'}</span><button class="big" id="selfie">${row?'Retake selfie':'Take a selfie'}</button>`:`<label for="wn">Name the winner to save this score</label><div class="f"><input id="wn" maxlength="14" autocomplete="off" placeholder="Name"><button class="big" id="wnB">Save</button></div>`}</div>`}
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);no()};
+  im.onload=()=>{const a=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=400;c.getContext('2d').drawImage(im,(im.naturalWidth-a)/2,(im.naturalHeight-a)/2,a,a,0,0,400,400);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};im.src=u})}
+$('win').onclick=e=>{if(e.target.id==='selfie'){$('cam').value='';$('cam').click()}
+  if(e.target.id==='wnB'){const v=$('wn').value.trim();if(!v){$('wn').focus();return}winners()[0].n=v;record();save();draw();burst(60)}};
+$('win').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='wn')$('wnB').click()};
+$('cam').onchange=async()=>{const f=$('cam').files[0],g=S.gid;if(!f)return;try{const d=await shrink(f),k=uid(),ids=winners().map(p=>p.pid);putPic(k,d);
+  results.forEach(x=>{if(x.g===g&&ids.includes(x.p))x.k=k});keep();sweep();draw();burst(120);arp([523,659,784,1047])}catch(e){$('win').querySelector('span:not(.av)').textContent="That photo didn't load, try another"}};
+const best=()=>[...results].sort((a,b)=>b.s-a.s||a.t-b.t);
+const day=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+const stats=id=>{const R=results.filter(x=>x.p===id),n=R.length;return{n,w:R.filter(x=>x.w).length,b:n?Math.max(...R.map(x=>x.s)):0,a:n?Math.round(sum(R.map(x=>x.s))/n):0,x:sum(R.map(x=>x.x)),t:n?Math.max(...R.map(x=>x.t)):0}};
+let bv={tab:0},armed='';
+const framed=(()=>{try{return self!==top}catch(e){return true}})();
+const BACK='<button class="ic" data-b="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>',X='<button class="ic" data-b="close" aria-label="Close"><svg viewBox="0 0 24 24" style="pointer-events:none"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+const sureB=(k,t)=>`<button class="big alt" data-b="${k}">${armed===k?'Tap again to delete for good':t}</button>`;
+function drawBoard(){let h='';
+  const x=bv.r&&results.find(z=>z.g===bv.r[0]&&z.p===bv.r[1]),q=x?who(x.p):bv.p&&who(bv.p);
+  if(x&&q){const pic=pics.get(x.k);
+    h=`<div class="hd">${BACK}<h2>${esc(q.n)}</h2>${X}</div>${pic?`<img class="pic" style="--c:${COL[q.c]}" src="${pic}" alt="Winner selfie of ${esc(q.n)}">`:''}<div class="st"><div><b>${x.s}</b>points</div><div><b>${x.w?'Won':x.o>1?'Lost':'Solo'}</b>${x.o} ${x.o>1?'players':'player'}</div><div><b>${x.x}</b>${x.x===1?'Clatter':'Clatters'}</div></div><p class="note" style="text-align:center">${day(x.t)}</p>${pic?sureB('dpic','Delete selfie'):''}${sureB('dres','Delete this score')}`}
+  else if(q){const t=stats(q.id);
+    h=`<div class="hd">${BACK}<h2>${esc(q.n)}</h2>${X}</div><div style="justify-self:center">${av(q.n,q.c,facePic(q.id),132)}</div><div class="st"><div><b>${t.w}</b>${t.w===1?'win':'wins'}</div><div><b>${t.n}</b>${t.n===1?'game':'games'}</div><div><b>${t.x}</b>${t.x===1?'Clatter':'Clatters'}</div><div><b>${t.b}</b>best</div><div><b>${t.a}</b>average</div><div><b>${t.n?Math.round(t.w/t.n*100):0}%</b>won</div></div><div class="f"><input id="rn" maxlength="14" autocomplete="off" aria-label="Player name" value="${esc(q.n)}" style="background:var(--soft)"><button class="big" data-b="ren">Rename</button></div><p class="note" id="rnMsg" role="status"></p>${sureB('dper','Delete player and scores')}`}
+  else{const B=best(),L=B.slice(0,50);
+    h=`<div class="hd"><h2>Leaderboard</h2>${X}</div><div class="tabs"><button data-b="t0" aria-pressed="${!bv.tab}">Top scores</button><button data-b="t1" aria-pressed="${!!bv.tab}">Players</button></div>`;
+    if(!bv.tab){if(!B.length)h+='<p class="note">No scores yet. Finish a game with names filled in and they\'ll show up here, selfie and all.</p>';
+      else{const f=B[0],p=who(f.p);h+=`<button class="top" style="background:${COL[p.c]}" data-g="${f.g}" data-p="${f.p}">${av(p.n,p.c,pics.get(f.k)||facePic(p.id),104)}<span><b>${f.s}</b>${esc(p.n)}<small>${day(f.t)}</small></span></button><div class="lb">`+L.slice(1).map((z,i)=>{const p=who(z.p);return`<button data-g="${z.g}" data-p="${z.p}"><em>${i+2}</em>${av(p.n,p.c,pics.get(z.k)||facePic(p.id),44)}<span>${esc(p.n)}<small>${day(z.t)}${z.w?', won':''}</small></span><b>${z.s}</b></button>`}).join('')+'</div>'}}
+    else h+=people.length?'<div class="lb">'+people.map(p=>[p,stats(p.id)]).sort((a,b)=>b[1].w-a[1].w||b[1].b-a[1].b).map(([p,t],i)=>`<button data-p="${p.id}"><em>${i+1}</em>${av(p.n,p.c,facePic(p.id),44)}<span>${esc(p.n)}<small>${t.n} ${t.n===1?'game':'games'}, best ${t.b}, ${t.x} ${t.x===1?'Clatter':'Clatters'}</small></span><b>${t.w}<small style="font-family:Nunito,sans-serif">${t.w===1?'win':'wins'}</small></b></button>`).join('')+'</div>':'<p class="note">No saved players yet. Type names when you set up a game and they\'ll be remembered.</p>';
+    h+=`<p class="note" id="bMsg" role="status">${bv.msg||'Scores and selfies stay on this phone.'}</p>`+(framed?'':`<div class="f">${results.length?'<button class="big alt" style="flex:1" data-b="save">Back up</button>':''}<button class="big alt" style="flex:1" data-b="load">Restore</button></div>`)}
+  $('bIn').innerHTML=h}
+const openBoard=()=>{bv={tab:0};armed='';$('menu').hidden=true;$('board').hidden=false;drawBoard();$('bIn').scrollTop=0};
+$('cupB').onclick=$('cupO').onclick=$('cupM').onclick=openBoard;
+$('board').onclick=e=>{if(e.target===$('board')){$('board').hidden=true;return}const b=e.target.closest('button');if(!b)return;const a=b.dataset.b,arm=()=>armed===a||(armed=a,drawBoard(),false);
+  if(!a){bv={tab:bv.tab,from:bv,...(b.dataset.g?{r:[b.dataset.g,b.dataset.p]}:{p:b.dataset.p})};armed='';drawBoard();$('bIn').scrollTop=0;return}
+  if(a==='close'){$('board').hidden=true;return}
+  if(a==='back')bv={tab:bv.tab};
+  if(a==='t0'||a==='t1')bv={tab:+a[1]};
+  if(a==='save'){saveBackup();return}if(a==='load'){$('resF').value='';$('resF').click();return}
+  if(a==='ren'){const v=$('rn').value.trim(),q=who(bv.p);if(!v||v===q.n)return;if(people.some(z=>z!==q&&same(z.n,v))){$('rnMsg').textContent='Someone already has that name.';return}
+    S.players.forEach(p=>{if(p.pid===q.id)p.n=v});q.n=v;keep();save();draw();drawBoard();$('rnMsg').textContent='Renamed.';return}
+  if(a[0]==='d'){if(!arm())return;
+    if(a==='dpic'){const k=results.find(z=>z.g===bv.r[0]&&z.p===bv.r[1]).k;results.forEach(z=>{if(z.k===k)delete z.k})}
+    if(a==='dres'){results=results.filter(z=>!(z.g===bv.r[0]&&z.p===bv.r[1]));bv={tab:bv.tab}}
+    if(a==='dper'){const id=bv.p;results=results.filter(z=>z.p!==id);people=people.filter(z=>z.id!==id);S.players.forEach(p=>{if(p.pid===id)p.pid=null});bv={tab:1};save()}
+    keep();sweep();draw()}
+  armed='';drawBoard()};
+function saveBackup(){const u=URL.createObjectURL(new Blob([JSON.stringify({app:'clatter',v:1,people,results,photos:Object.fromEntries(pics)})],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='clatter-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2e4)}
+/* a backup is merged in, never trusted as is: ids, numbers and pictures are checked first */
+$('resF').onchange=async()=>{const f=$('resF').files[0];if(!f)return;try{const d=JSON.parse(await f.text()),id=v=>typeof v==='string'&&/^[a-z0-9]{4,24}$/.test(v),num=v=>Math.max(0,Math.min(1e13,Math.round(+v)||0));if(d.app!=='clatter')throw 0;
+    const map={};for(const p of d.people){if(!id(p.id)||typeof p.n!=='string'||!p.n.trim())continue;const n=p.n.trim().slice(0,14),q=who(p.id)||people.find(z=>same(z.n,n));if(q)map[p.id]=q.id;else{people.push({id:p.id,n,c:num(p.c)%8});map[p.id]=p.id}}
+    let add=0;for(const x of d.results){const p=map[x.p];if(!p||!id(x.g)||results.some(z=>z.g===x.g&&z.p===p))continue;const pic=id(x.k)&&d.photos&&d.photos[x.k],ok=typeof pic==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(pic);
+      if(ok&&!pics.has(x.k))putPic(x.k,pic);results.push({g:x.g,p,s:num(x.s),x:num(x.x),w:x.w?1:0,o:num(x.o)||1,t:num(x.t),...(ok?{k:x.k}:{})});add++}
+    keep();draw();bv={tab:bv.tab,msg:`Restored ${add} ${add===1?'score':'scores'}.`}}catch(e){bv={tab:bv.tab,msg:"That file isn't a Clatter backup."}}drawBoard()};
 
 /* ---------- flow ---------- */
 function save(){saved=JSON.stringify(S);try{localStorage.setItem(KEY,saved)}catch(e){}}
@@ -368,7 +471,12 @@ function landed(){const d=S.dice,c=cnt(d);shake(4);buzz(15);
   else if(run(d,5)){pop('Straight!');burst(60);arp([523,587,659,784,1047])}
   else if(Math.max(...c)===4){burst(35);arp([523,659,784])}
   else if(c.includes(3)&&c.includes(2)){burst(25);arp([440,554,659])}}
-function score(i){const p=me();if(busy||!ready()||!open(i,S.dice,p.sc))return;
+/* a zero is only worth asking about when some other box would still pay */
+let zeroBox=-1;
+function askZero(i){const p=me(),alt=CAT.map((c,k)=>[c,open(k,S.dice,p.sc)?pts(k,S.dice,p.sc):0]).sort((a,b)=>b[1]-a[1])[0];if(!alt[1])return false;
+  zeroBox=i;$('zT').textContent=`Score 0 for ${CAT[i]}?`;$('zP').textContent=`You could still get ${alt[1]} for ${alt[0]}.`+(!S.real&&S.rolls<3?` Or ${S.throw?'throw':'roll'} again, you have ${3-S.rolls} left.`:'');$('zYes').textContent='Take the 0';$('zero').hidden=false;buzz(20);return true}
+function score(i,sure){const p=me();if(busy||!ready()||!open(i,S.dice,p.sc))return;
+  if(!sure&&!pts(i,S.dice,p.sc)&&!(five(S.dice)&&p.sc[11]===50)&&askZero(i))return;
   wake();const before={...S,undo:null};const undo=JSON.stringify(before),had=upper(p)>=63;
   let v=pts(i,S.dice,p.sc);const bonus=five(S.dice)&&p.sc[11]===50;
   p.sc[i]=v;if(bonus){p.extra++;v+=100}if(!had&&upper(p)>=63)v+=35;
@@ -377,15 +485,15 @@ function score(i){const p=me();if(busy||!ready()||!open(i,S.dice,p.sc))return;
   if(v){burst(Math.min(130,8+v*1.6));arp([392,494,587,784,988].slice(0,v>=40?5:v>=25?4:v>=12?3:2),.07)}else{tone(220,0,.4,'sawtooth',.1,90)}
   clearTimeout(timer);timer=setTimeout(()=>{S.undo=undo;next()},calm?700:1150)}
 function next(){busy=false;S.rolls=0;S.held=[0,0,0,0,0];
-  if(S.players.every(p=>p.sc.every(x=>x!=null))){S.phase='over';winners().forEach(p=>p.wins++);
+  if(S.players.every(p=>p.sc.every(x=>x!=null))){S.phase='over';winners().forEach(p=>p.wins++);record();
     burst(220);timer=setTimeout(()=>burst(160,.2),700);arp([523,659,784,1047,784,1047,1319],.12);buzz([80,50,80,50,200])}
   else S.turn=(S.turn+1)%S.players.length;
   if(S.real&&S.phase==='play'){S.dice=[0,0,0,0,0];S.dice.forEach((v,i)=>setDie(i,v))}
   save();draw();face()}
-function deal(){S.players.forEach(p=>{p.sc=Array(13).fill(null);p.extra=0});S.phase='play';S.turn=S.first%S.players.length;S.first=S.turn+1;S.rolls=0;S.held=[0,0,0,0,0];S.undo=null;busy=false;clearTimeout(timer);
+function deal(){S.players.forEach(p=>{if(!who(p.pid))p.pid=null});S.players.forEach(link);keep();S.gid=uid();S.players.forEach(p=>{p.sc=Array(13).fill(null);p.extra=0});S.phase='play';S.turn=S.first%S.players.length;S.first=S.turn+1;S.rolls=0;S.held=[0,0,0,0,0];S.undo=null;busy=false;clearTimeout(timer);
   if(S.real){S.dice=[0,0,0,0,0];S.dice.forEach((v,i)=>setDie(i,v))}
   save();draw();face();arp([392,523,659])}
-function undo(){if(!S.undo||busy)return;clearTimeout(timer);const keep={flip:S.flip,mute:S.mute};S={...JSON.parse(S.undo),...keep};S.dice.forEach((v,i)=>setDie(i,v));save();draw();face();tone(500,0,.2,'sine',.2,250)}
+function undo(){if(!S.undo||busy)return;clearTimeout(timer);const was={flip:S.flip,mute:S.mute},P=S.players;if(S.phase==='over')unrecord(S.gid);S={...JSON.parse(S.undo),...was};S.players.forEach((p,i)=>{p.n=P[i].n;p.pid=P[i].pid});S.dice.forEach((v,i)=>setDie(i,v));save();draw();face();tone(500,0,.2,'sine',.2,250)}
 function lobby(){clearTimeout(timer);busy=false;S.phase='setup';S.undo=null;S.first=0;S.held=[0,0,0,0,0];if(S.dice.includes(0))S.dice=[5,2,6,3,4];S.dice.forEach((v,i)=>setDie(i,v));save();draw();face()}
 
 /* ---------- input ---------- */
@@ -432,6 +540,7 @@ $('pad').innerHTML=[1,2,3,4,5,6].map(v=>`<button data-v="${v}">${v}</button>`).j
 $('pad').onclick=e=>{const v=+e.target.dataset.v,i=S.dice.indexOf(0);if(!v||i<0||busy)return;wake();S.undo=null;S.rolls=1;S.dice[i]=v;setDie(i,v);hitDie('clunk',0,.5);buzz(10);save();draw();if(ready())landed()};
 $('card').onclick=e=>{const b=e.target.closest('[data-c]');if(b)score(+b.dataset.c)};
 $('roll').onclick=()=>roll();
+$('zNo').onclick=()=>$('zero').hidden=true;$('zYes').onclick=()=>{$('zero').hidden=true;score(zeroBox,true)};$('zero').onclick=e=>{if(e.target===$('zero'))$('zero').hidden=true};
 $('hint').onclick=e=>{if(e.target.id==='undo')undo()};
 $('undoO').onclick=undo;$('again').onclick=()=>{wake();bits=[];deal()};$('newO').onclick=lobby;
 $('snd').onclick=()=>{S.mute=!S.mute;wake();tone(660);save();draw()};
@@ -443,7 +552,9 @@ $('quit').onclick=()=>{if(!sure){sure=true;$('quit').textContent='Tap again to e
 for(const k of['flipS','flipM'])$(k).onclick=()=>{S.flip=!S.flip;save();draw();face()};
 $('throwS').onclick=()=>{S.throw=!S.throw;if(S.throw)S.real=false;save();draw()};
 $('realS').onclick=()=>{S.real=!S.real;if(S.real)S.throw=false;save();draw()};
-$('pls').addEventListener('input',e=>{S.players[+e.target.dataset.n].n=e.target.value;save()});
+$('pls').addEventListener('input',e=>{const p=S.players[+e.target.dataset.n];p.n=e.target.value;p.pid=null;p.wins=0;save()});
+$('saved').onclick=e=>{const b=e.target.closest('button'),q=b&&who(b.dataset.id);if(!q)return;let p=S.players.find(z=>!z.n.trim());if(!p){$('add').click();p=S.players[S.players.length-1]}
+  p.n=q.n;p.pid=q.id;if(!S.players.some(z=>z!==p&&z.c===q.c))p.c=q.c;save();draw()};
 $('pls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{col,side,del}=b.dataset;
   if(side)S.players[side].side^=1;
   if(del)S.players.splice(+del,1);
@@ -452,7 +563,7 @@ $('pls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{col,s
 $('add').onclick=()=>{const c=COL.findIndex((_,i)=>!S.players.some(p=>p.c===i));S.players.push({n:'',c:Math.max(0,c),side:S.players[S.players.length-1].side^1,wins:0});save();draw();$('setP').scrollTop=1e4};
 $('start').onclick=()=>{wake();deal()};
 
-function start(d){initGL();try{const s=d&&d.S||localStorage.getItem(KEY);if(s)S={...S,...JSON.parse(s)}}catch(e){}
+function start(d){initGL();openPics();try{const s=d&&d.S||localStorage.getItem(KEY);if(s)S={...S,...JSON.parse(s)}}catch(e){}
   S.dice.forEach((v,i)=>setDie(i,v));save();draw();face(false)}
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({S:saved}));

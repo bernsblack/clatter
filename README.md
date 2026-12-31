@@ -2,6 +2,10 @@
 
 A pass-and-play dice game for one phone. Plain HTML, CSS and JavaScript, with no build step.
 
+## Leaderboard
+
+Scores, saved players and winner selfies are kept in the browser on the device (localStorage and IndexedDB). Nothing is uploaded. Use Back up on the leaderboard to keep a copy.
+
 ## Host it on GitHub Pages
 
 1. Push these files to the root of the `main` branch.
