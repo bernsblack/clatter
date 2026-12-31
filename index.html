@@ -30,12 +30,17 @@ h1,h2,p{margin:0}h1,h2{font:400 34px/1.05 var(--show)}
 .big:disabled{opacity:.45}
 .alt{background:var(--soft);color:var(--ink);box-shadow:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><style>.edge body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}.edge.ios body{padding-bottom:env(safe-area-inset-bottom)}</style>
+</style><style>.edge body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+/* iPhone home-screen app: the page starts under the clock, and iOS often makes it too short by the same amount.
+   Push the game below the clock, stop above the home bar, and let the strip left at the bottom continue the card. */
+.ios{background:#fff;transition:background .5s}.ios body{height:calc(100% - var(--home,0px));padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}</style>
 <script>
 // Only make room for system bars when the page really runs underneath them. Firefox on Android reports
 // the nav bar as an inset even when the page already stops above it, which left an empty strip.
 {const edge=()=>{const app=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches||navigator.standalone;
-document.documentElement.classList.toggle('ios',!!navigator.standalone);document.documentElement.classList.toggle('edge',!!app&&Math.max(screen.width,screen.height)-Math.max(innerWidth,innerHeight)<20)};edge();addEventListener('resize',edge)}
+const de=document.documentElement,short=Math.max(screen.width,screen.height)-Math.max(innerWidth,innerHeight);
+de.classList.toggle('ios',!!navigator.standalone);de.style.setProperty('--home',short<20?'env(safe-area-inset-bottom)':'0px');
+de.classList.toggle('edge',!!app&&!navigator.standalone&&short<20)};edge();addEventListener('resize',edge)}
 </script></head><body><div id="app">
 
 <style>
@@ -497,7 +502,7 @@ $('resF').onchange=async()=>{const f=$('resF').files[0];if(!f)return;try{const d
 function save(){saved=JSON.stringify(S);try{localStorage.setItem(KEY,saved)}catch(e){}}
 function face(anim=true){ // spin the whole table toward the player whose turn it is
   const want=S.phase==='play'&&S.flip&&me().side?180:0;if(((rot%360)+360)%360===want)return;
-  const a=rot;rot+=180;app.style.transform=`rotate(${rot}deg)`;
+  const a=rot;rot+=180;app.style.transform=`rotate(${rot}deg)`;document.documentElement.dataset.flipped=rot%360?1:'';
   if(anim&&!calm){app.animate([{transform:`rotate(${a}deg)`},{transform:`rotate(${a+90}deg) scale(.55)`},{transform:`rotate(${rot}deg)`}],{duration:750,easing:'cubic-bezier(.5,0,.2,1)'});tone(260,0,.5,'sine',.15,720)}}
 const canRoll=()=>S.phase==='play'&&!S.real&&!busy&&S.rolls<3&&!(S.rolls&&S.held.every(x=>x));
 function roll(vec){
@@ -612,8 +617,8 @@ if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
 }
 </script><script>
 // Installed-app extras: tint the status bar to the player's colour, and register the offline worker
-{const m=document.querySelector('meta[name=theme-color]'),tint=()=>{m.content=document.body.style.getPropertyValue('--p')||'#ff7a59'};
-new MutationObserver(tint).observe(document.body,{attributes:true,attributeFilter:['style']});tint();
+{const m=document.querySelector('meta[name=theme-color]'),tint=()=>{const p=document.body.style.getPropertyValue('--p')||'#ff7a59',de=document.documentElement;m.content=p;if(de.classList.contains('ios'))de.style.background=de.dataset.flipped?p:'#fff'};
+new MutationObserver(tint).observe(document.body,{attributes:true,attributeFilter:['style']});new MutationObserver(tint).observe(document.documentElement,{attributes:true,attributeFilter:['data-flipped','class']});tint();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})}
 </script>
 </body></html>
