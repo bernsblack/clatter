@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Clatter games</title>
-<meta name="claude:search" content="Clatter is a small collection of pass-and-play games for people sharing one phone. Five Dice is a roll-and-hold dice game in the family of Yacht. Trains is a domino game in the style of Mexican Train, with private hands, locomotives and open tracks. Bright player colours, a screen that flips to face each player, sound, confetti, and a leaderboard with winner selfies kept on the device.">
+<meta name="claude:search" content="Clatter is a small collection of pass-and-play games for people sharing one phone. Five Dice is a roll-and-hold dice game in the family of Yacht. Trains is a domino game in the style of Mexican Train, with private hands, locomotives and open tracks. Bright player colours, a screen that flips to face each player, sound, confetti, Eights is a card-shedding game like Crazy Eights, Hearts is the classic trick-taking game, both with originally drawn cards, and a leaderboard with winner selfies kept on the device.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Pass-and-play games for one phone: dice and dominoes.">
+<meta name="description" content="Pass-and-play games for one phone: dice, dominoes and cards.">
 <meta name="theme-color" content="#ff7a59">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,12 +13,15 @@
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Titan+One&display=swap">
-<link rel="stylesheet" href="kits/dice/dice.css?v=10">
-<link rel="stylesheet" href="kits/dominoes/dominoes.css?v=10">
-<link rel="stylesheet" href="games/five-dice/five-dice.css?v=10">
-<link rel="stylesheet" href="shared/shell.css?v=10">
-<link rel="stylesheet" href="shared/hand.css?v=10">
-<link rel="stylesheet" href="games/trains/trains.css?v=10">
+<link rel="stylesheet" href="kits/dice/dice.css?v=12">
+<link rel="stylesheet" href="kits/dominoes/dominoes.css?v=12">
+<link rel="stylesheet" href="kits/cards/cards.css?v=12">
+<link rel="stylesheet" href="games/five-dice/five-dice.css?v=12">
+<link rel="stylesheet" href="shared/shell.css?v=12">
+<link rel="stylesheet" href="shared/hand.css?v=12">
+<link rel="stylesheet" href="games/trains/trains.css?v=12">
+<link rel="stylesheet" href="games/eights/eights.css?v=12">
+<link rel="stylesheet" href="games/hearts/hearts.css?v=12">
 <style>.edge body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 /* iPhone home-screen app: the page starts under the clock, and iOS often makes it too short by the same amount.
    Push the game below the clock, stop above the home bar, and let the strip left at the bottom continue the card. */
@@ -39,8 +42,9 @@ de.classList.toggle('edge',!!app&&!navigator.standalone&&short<20)};edge();addEv
 <button class="ic" id="snd" aria-label="Sound"></button>
 <button class="ic" id="menuB" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
 <!-- each game adds its own sections here -->
+<section class="panel" id="roundP" data-on="*:round"></section>
 <section class="panel" id="setP" data-on="*:setup"><div id="pls" style="display:grid;gap:8px"></div><div id="saved"></div>
-<button class="big alt" id="add" style="flex:none">Add player</button>
+<div class="f" id="adds"><button class="big alt" id="add">Add player</button><button class="big alt" id="addBot">Add computer</button></div>
 <button class="sw" id="flipS" data-sw="flip" role="switch"><span>Flip the screen between turns<small>Arrows set each player's side</small></span><i></i></button>
 <div id="opts"></div>
 <button class="big" id="start" style="flex:none">Start game</button><button class="ver"></button></section>
@@ -57,14 +61,19 @@ de.classList.toggle('edge',!!app&&!navigator.standalone&&short<20)};edge();addEv
 <input type="file" id="resF" accept="application/json,.json" hidden>
 <canvas id="fx"></canvas>
 </div>
-<script src="shared/version.js?v=10"></script>
-<script src="shared/core.js?v=10"></script>
-<script src="shared/hand.js?v=10"></script>
-<script src="kits/dice/dice.js?v=10"></script>
-<script src="kits/dominoes/dominoes.js?v=10"></script>
-<script src="games/five-dice/five-dice.js?v=10"></script>
-<script src="games/trains/trains.js?v=10"></script>
-<script src="shared/boot.js?v=10"></script>
+<script src="shared/version.js?v=12"></script>
+<script src="shared/core.js?v=12"></script>
+<script src="shared/hand.js?v=12"></script>
+<script src="shared/bots.js?v=12"></script>
+<script src="shared/rounds.js?v=12"></script>
+<script src="kits/dice/dice.js?v=12"></script>
+<script src="kits/dominoes/dominoes.js?v=12"></script>
+<script src="kits/cards/cards.js?v=12"></script>
+<script src="games/five-dice/five-dice.js?v=12"></script>
+<script src="games/trains/trains.js?v=12"></script>
+<script src="games/eights/eights.js?v=12"></script>
+<script src="games/hearts/hearts.js?v=12"></script>
+<script src="shared/boot.js?v=12"></script>
 <script>
 // Installed-app extras: tint the status bar to the player's colour, and register the offline worker
 {const m=document.querySelector('meta[name=theme-color]'),tint=()=>{const p=document.body.style.getPropertyValue('--p')||'#ff7a59',de=document.documentElement;m.content=p;if(de.classList.contains('ios'))de.style.background=de.dataset.flipped?p:'#fff'};

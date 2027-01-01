@@ -1,7 +1,7 @@
 {
   "name": "Clatter",
   "short_name": "Clatter",
-  "description": "Pass-and-play games for one phone: dice and dominoes.",
+  "description": "Pass-and-play games for one phone: dice, dominoes and cards.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

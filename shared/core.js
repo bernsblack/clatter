@@ -4,7 +4,9 @@
      fresh()    settings and state for a new install        enter()   called when the game opens
      deal()     set up a new game once players are linked   draw()    draw its own parts for S.phase
      total(p)   a player's score                            sheet()   score sheet table html
+     bot(level) one move for a computer player, see bots.js
      result(p)  extra fields saved with a result            val(x), show(v), x   how the leaderboard ranks and words it
+   Games played over rounds use shared/rounds.js and add next(), called from the round screen.
    S is the state of the open game. Its phase is setup, play or over, plus any the game adds. */
 const $=i=>document.getElementById(i),app=$('app'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const COL=['#ff7a59','#35cdbf','#ffc93c','#ff8fc4','#7fb8ff','#b4df48','#c9a9ff','#ffa04a'];
@@ -15,10 +17,11 @@ function addGame(g){GAMES[g.id]=g;const put=(id,h,w='beforeend')=>h&&$(id).inser
   put('setP',g.html,'beforebegin');put('opts',g.options);put('menuOpts',g.menu);put('how',g.how);
   put('games',`<button class="gm" data-play="${g.id}" style="background:${g.color}">${g.art}<span><b>${g.title}</b><em id="go-${g.id}">Play</em></span></button>`)}
 const TABLE='clatter-table',seat=(c,side)=>({n:'',c,side,wins:0});
+const plain=({n,c,side,wins,pid,bot})=>({n:n||'',c:c||0,side:side?1:0,wins:wins||0,pid:pid||null,bot:bot||0}); // a player without any game's state
 let G=null,S={phase:'home',flip:true,mute:false,players:[seat(0,0),seat(1,1)]};
 let saved=null,busy=false,rot=0,timer=0;
 const wait=ms=>{clearTimeout(timer);return new Promise(ok=>timer=setTimeout(ok,calm?60:ms))}; // dropped if the player leaves the game
-const snap=()=>{S.undo=JSON.stringify({...S,undo:null})}; // call before a move to make it undoable
+const snap=()=>{if(me().bot)return;S.undo=JSON.stringify({...S,undo:null})}; // call before a move to make it undoable
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const r=new Uint32Array(1);crypto.getRandomValues(r);const j=r[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const sum=d=>d.reduce((a,b)=>a+b,0);
 const name=p=>p.n.trim()||'Player '+(S.players.indexOf(p)+1);
@@ -127,15 +130,16 @@ function draw(){const g=S.phase;
   if(g==='setup')drawSetup();
   if(g==='over'){drawOver();$('undoO').hidden=!S.undo}
   if(g!=='setup'&&g!=='over'){
-    $('chips').innerHTML=S.players.map((q,i)=>`<button class="${i===S.turn&&g==='play'?'on':''}" aria-label="Score sheet, ${esc(name(q))} ${G.total(q)}">${q.pid&&facePic(q.pid)?av(q.n,q.c,facePic(q.pid),32):''}<div><span>${esc(name(q))}</span><b>${G.total(q)}</b></div></button>`).join('');
+    $('chips').innerHTML=S.players.map((q,i)=>`<button class="${i===S.turn&&g==='play'?'on':''}" aria-label="Score sheet, ${esc(name(q))} ${G.total(q)}">${q.bot||q.pid&&facePic(q.pid)?pav(q,32):''}<div><span>${esc(name(q))}</span><b>${G.total(q)}</b></div></button>`).join('');
     const on=$('chips').children[S.turn];if(on)$('chips').scrollLeft=on.offsetLeft-$('chips').offsetLeft-60}
-  G.draw()}
+  if(g==='play'&&S.seen===false&&!busy&&!me().bot&&humans()===1)S.seen=true;
+  G.draw();botTick()}
 function drawHome(){for(const g of Object.values(GAMES)){const s=g===G?S:read(g.key);$('go-'+g.id).textContent=s&&s.phase&&!['setup','over'].includes(s.phase)?'Continue':'Play'}}
 /* the big line at the top, in every phase the games share */
 const headline=()=>{if(S.phase==='setup')return G.title;if(S.phase==='over'){const w=winners();return S.players.length<2?`${G.total(S.players[0])} points!`:w.length>1?"It's a tie!":name(w[0])+' wins!'}return S.players.length<2?name(me()):name(me())+"'s turn"};
 function drawSetup(){
-  $('pls').innerHTML=S.players.map((p,i)=>`<div class="pl"><button class="dot" data-col="${i}" style="background:${COL[p.c]}" aria-label="Change colour">${p.pid&&facePic(p.pid)?av(p.n,p.c,facePic(p.pid),40):''}</button><input id="pn${i}" data-n="${i}" maxlength="14" autocomplete="off" aria-label="Name of player ${i+1}" placeholder="Player ${i+1}" value="${esc(p.n)}">${S.flip?`<button class="ic" data-side="${i}" aria-label="Sits on the ${p.side?'far':'near'} side"><svg viewBox="0 0 24 24"><path d="${p.side?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}"/></svg></button>`:''}${S.players.length>G.min?`<button class="ic" data-del="${i}" aria-label="Remove player ${i+1}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:''}</div>`).join('');
-  $('add').hidden=S.players.length>=G.max;
+  $('pls').innerHTML=S.players.map((p,i)=>`<div class="pl"><button class="dot" data-col="${i}" style="background:${COL[p.c]}" aria-label="Change colour">${p.bot||p.pid&&facePic(p.pid)?pav(p,40):''}</button><input id="pn${i}" data-n="${i}" maxlength="14" autocomplete="off" aria-label="Name of player ${i+1}" placeholder="Player ${i+1}" value="${esc(p.n)}"><button class="ic" data-bot="${i}" aria-pressed="${!!p.bot}" aria-label="${p.bot?'Computer':'Person'}, tap to change"><svg viewBox="0 0 24 24">${p.bot?'<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4M9.500 13v.5M14.500 13v.5M2 12v3M22 12v3"/>':'<circle cx="12" cy="8" r="4"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/>'}</svg></button>${p.bot?`<button class="ic lvl" data-lvl="${i}" aria-label="Level: ${LEVELS[p.bot]}, tap to change">${LEVELS[p.bot]}</button>`:S.flip?`<button class="ic" data-side="${i}" aria-label="Sits on the ${p.side?'far':'near'} side"><svg viewBox="0 0 24 24"><path d="${p.side?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}"/></svg></button>`:''}${S.players.length>G.min?`<button class="ic" data-del="${i}" aria-label="Remove player ${i+1}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:''}</div>`).join('');
+  $('add').hidden=S.players.length>=G.max;$('addBot').hidden=S.players.length>=G.max&&!S.players.some((p,i)=>i&&!p.bot&&!p.n.trim());
   const out=S.players.length>7&&S.players.every(p=>p.n.trim())?[]:people.filter(q=>!S.players.some(p=>p.pid===q.id||same(p.n,q.n))).sort((a,b)=>stats(b.id).t-stats(a.id).t);
   $('saved').innerHTML=out.length?'<div>'+out.map(q=>`<button data-id="${q.id}" aria-label="Add ${esc(q.n)}">${av(q.n,q.c,facePic(q.id),34)}${esc(q.n)}</button>`).join('')+'</div>':people.length?'':'<p>Fill in names to save scores to the leaderboard</p>'}
 const winners=()=>{const t=S.players.map(G.total),m=G.low?Math.min(...t):Math.max(...t);return S.players.filter(p=>G.total(p)===m)};
@@ -158,7 +162,7 @@ const facePic=id=>{let b=null;for(const x of results)if(x.p===id&&pics.has(x.k)&
 const av=(n,c,pic,w)=>`<span class="av" style="--w:${w}px;--c:${COL[c]}">${pic?`<img src="${pic}" alt="">`:esc([...n.trim()][0]||'?').toUpperCase()}</span>`;
 const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 /* tie a seat at the table to a saved player: same name (any capitals) is the same person */
-function link(p){if(!p.n.trim()){p.pid=null;return}
+function link(p){if(p.bot||!p.n.trim()){p.pid=null;return}
   const taken=id=>S.players.some(q=>q!==p&&q.pid===id);let q=who(p.pid);if(q&&same(q.n,p.n)&&!taken(q.id)){q.c=p.c;return}
   const base=p.n.trim();let n=base,i=2;while((q=people.find(z=>same(z.n,n)))&&taken(q.id))n=base.slice(0,12)+' '+i++;
   if(!q)people.push(q={id:uid(),n,c:p.c});q.c=p.c;p.n=q.n;p.pid=q.id}
@@ -166,14 +170,14 @@ function link(p){if(!p.n.trim()){p.pid=null;return}
 const gameOf=x=>x.a||'dice',val=x=>GAMES[gameOf(x)].val(x);
 function record(){S.gid=S.gid||uid();const W=winners(),old=results.filter(x=>x.g===S.gid),t=old[0]?old[0].t:Date.now(),k=(old.find(x=>x.k)||{}).k;
   results=results.filter(x=>x.g!==S.gid);
-  S.players.forEach(p=>{link(p);if(p.pid)results.push({g:S.gid,a:G.id,p:p.pid,s:G.total(p),...G.result(p),w:S.players.length>1&&W.includes(p)?1:0,o:S.players.length,t,...(k&&W.includes(p)?{k}:{})})});keep()}
+  S.players.forEach(p=>{link(p);if(p.pid)results.push({g:S.gid,a:G.id,p:p.pid,s:G.total(p),...G.result(p),w:S.players.length>1&&W.includes(p)?1:0,o:S.players.length,t,...(humans()<S.players.length?{b:S.players.length-humans()}:{}),...(k&&W.includes(p)?{k}:{})})});keep()}
 function unrecord(g){if(!g||!results.some(x=>x.g===g))return;results=results.filter(x=>x.g!==g);keep();sweep()}
 function drawWin(){const W=winners(),w=W[0],named=W.filter(p=>p.pid),row=results.find(x=>x.g===S.gid&&x.k&&pics.has(x.k)),others=results.filter(x=>x.g!==S.gid&&gameOf(x)===G.id).map(val),mine=G.val({s:G.total(w),...G.result(w)}),top=others.length&&(G.low?mine<Math.min(...others):mine>Math.max(...others));
-  $('win').innerHTML=av(name(w),w.c,row?pics.get(row.k):'',92)+`<div>${named.length?`<span>${top?(G.low?'New best score!':'New high score!'):W.length>1?'Winners, squeeze in!':'Saved to the leaderboard'}</span><button class="big" id="selfie">${row?'Retake selfie':'Take a selfie'}</button>`:`<label for="wn">Name the winner to save this score</label><div class="f"><input id="wn" maxlength="14" autocomplete="off" placeholder="Name"><button class="big" id="wnB">Save</button></div>`}</div>`}
+  $('win').innerHTML=av(name(w),w.c,w.bot?BOTPIC:row?pics.get(row.k):'',92)+`<div>${W.every(p=>p.bot)?'<span>The computer takes this one. Rematch?</span>':named.length?`<span>${top?(G.low?'New best score!':'New high score!'):W.length>1?'Winners, squeeze in!':'Saved to the leaderboard'}</span><button class="big" id="selfie">${row?'Retake selfie':'Take a selfie'}</button>`:`<label for="wn">Name the winner to save this score</label><div class="f"><input id="wn" maxlength="14" autocomplete="off" placeholder="Name"><button class="big" id="wnB">Save</button></div>`}</div>`}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);no()};
   im.onload=()=>{const a=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=400;c.getContext('2d').drawImage(im,(im.naturalWidth-a)/2,(im.naturalHeight-a)/2,a,a,0,0,400,400);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};im.src=u})}
 $('win').onclick=e=>{if(e.target.id==='selfie'){$('cam').value='';$('cam').click()}
-  if(e.target.id==='wnB'){const v=$('wn').value.trim();if(!v){$('wn').focus();return}winners()[0].n=v;record();save();draw();burst(60)}};
+  if(e.target.id==='wnB'){const v=$('wn').value.trim();if(!v){$('wn').focus();return}winners().find(p=>!p.bot).n=v;record();save();draw();burst(60)}};
 $('win').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='wn')$('wnB').click()};
 $('cam').onchange=async()=>{const f=$('cam').files[0],g=S.gid;if(!f)return;try{const d=await shrink(f),k=uid(),ids=winners().map(p=>p.pid);putPic(k,d);
   results.forEach(x=>{if(x.g===g&&ids.includes(x.p))x.k=k});keep();sweep();draw();burst(120);arp([523,659,784,1047])}catch(e){$('win').querySelector('span:not(.av)').textContent="That photo didn't load, try another"}};
@@ -184,7 +188,7 @@ let bv={tab:0,g:'dice'},armed='';
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const BACK='<button class="ic" data-b="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>',X='<button class="ic" data-b="close" aria-label="Close"><svg viewBox="0 0 24 24" style="pointer-events:none"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 const sureB=(k,t)=>`<button class="big alt" data-b="${k}">${armed===k?'Tap again to delete for good':t}</button>`;
-const scoreLine=x=>gameOf(x)==='dice'?'':`, ${x.r} ${x.r===1?'round':'rounds'}`;
+const scoreLine=x=>(x.r?`, ${x.r} ${x.r===1?'round':'rounds'}`:'')+(x.b?', with computers':'');
 function drawBoard(){let h='';
   const x=bv.r&&results.find(z=>z.g===bv.r[0]&&z.p===bv.r[1]),q=x?who(x.p):bv.p&&who(bv.p),g=GAMES[x?gameOf(x):bv.g],ex=n=>g.x[n===1?0:1],games=Object.values(GAMES);
   const pills=`<div class="tabs pills">${games.map(z=>`<button data-b="game" data-v="${z.id}" aria-pressed="${z===g}">${z.title}</button>`).join('')}</div>`;
@@ -220,20 +224,21 @@ function saveBackup(){const u=URL.createObjectURL(new Blob([JSON.stringify({app:
 $('resF').onchange=async()=>{const f=$('resF').files[0];if(!f)return;try{const d=JSON.parse(await f.text()),id=v=>typeof v==='string'&&/^[a-z0-9]{4,24}$/.test(v),num=v=>Math.max(0,Math.min(1e13,Math.round(+v)||0));if(d.app!=='clatter')throw 0;
     const map={};for(const p of d.people){if(!id(p.id)||typeof p.n!=='string'||!p.n.trim())continue;const n=p.n.trim().slice(0,14),q=who(p.id)||people.find(z=>same(z.n,n));if(q)map[p.id]=q.id;else{people.push({id:p.id,n,c:num(p.c)%8});map[p.id]=p.id}}
     let add=0;for(const x of d.results){const p=map[x.p];if(!p||!id(x.g)||results.some(z=>z.g===x.g&&z.p===p))continue;const pic=id(x.k)&&d.photos&&d.photos[x.k],ok=typeof pic==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(pic);
-      if(ok&&!pics.has(x.k))putPic(x.k,pic);results.push({g:x.g,a:GAMES[x.a]?x.a:'dice',p,s:num(x.s),x:num(x.x),...(num(x.r)?{r:num(x.r)}:{}),w:x.w?1:0,o:num(x.o)||1,t:num(x.t),...(ok?{k:x.k}:{})});add++}
+      if(ok&&!pics.has(x.k))putPic(x.k,pic);results.push({g:x.g,a:GAMES[x.a]?x.a:'dice',p,s:num(x.s),x:num(x.x),...(num(x.r)?{r:num(x.r)}:{}),...(num(x.b)?{b:num(x.b)}:{}),w:x.w?1:0,o:num(x.o)||1,t:num(x.t),...(ok?{k:x.k}:{})});add++}
     keep();draw();bv={tab:bv.tab,g:bv.g,msg:`Restored ${add} ${add===1?'score':'scores'}.`}}catch(e){bv={tab:bv.tab,g:bv.g,msg:"That file isn't a Clatter backup."}}drawBoard()};
 
 /* ---------- flow ---------- */
-const keepTable=()=>{try{localStorage.setItem(TABLE,JSON.stringify({flip:S.flip,mute:S.mute,players:S.players.map(({n,c,side,wins,pid})=>({n,c,side,wins:wins||0,pid:pid||null}))}))}catch(e){}};
+const keepTable=()=>{try{localStorage.setItem(TABLE,JSON.stringify({flip:S.flip,mute:S.mute,players:S.players.map(plain)}))}catch(e){}};
 function save(){keepTable();if(!G)return;saved=JSON.stringify(S);try{localStorage.setItem(G.key,saved)}catch(e){}}
 const at=v=>{try{if(v===undefined)return sessionStorage.getItem('clatter-at');sessionStorage.setItem('clatter-at',v)}catch(e){}return null};
-function quiet(){clearTimeout(timer);busy=false;for(const o of document.querySelectorAll('.ov'))o.hidden=true}
+function quiet(){clearTimeout(timer);clearTimeout(botTimer);busy=false;for(const o of document.querySelectorAll('.ov'))o.hidden=true}
 function enter(id){quiet();const t={flip:S.flip,mute:S.mute},P=S.players;G=GAMES[id];
   S={...G.fresh(),players:P,...read(G.key)};S.mute=t.mute;
-  if(S.phase==='setup'){S.flip=t.flip;S.players=P.slice(0,G.max).map(({n,c,side,wins,pid})=>({n,c,side,wins,pid}));while(S.players.length<G.min)S.players.push(seat(COL.findIndex((_,i)=>!S.players.some(p=>p.c===i)),S.players.length%2))}
+  if(S.phase==='setup'){S.flip=t.flip;S.players=P.slice(0,G.max).map(plain);while(S.players.length<G.min){const p=seat(COL.findIndex((_,i)=>!S.players.some(p=>p.c===i)),S.players.length%2);S.players.push(p);seatBot(p,true)}}
   at(id);useSound(G.sound);G.enter();save();draw();face(false)}
-function goHome(){save();quiet();S={phase:'home',flip:S.flip,mute:S.mute,players:S.players.map(({n,c,side,wins,pid})=>({n,c,side,wins,pid}))};G=null;at('');face(false);draw()}
+function goHome(){save();quiet();S={phase:'home',flip:S.flip,mute:S.mute,players:S.players.map(plain)};G=null;at('');face(false);draw()}
 function face(anim=true){ // spin the whole table toward the player whose turn it is
+  if(S.phase==='play'&&me().bot&&humans())return; // stay facing the last person while computers play
   const want=S.phase==='play'&&S.flip&&me().side?180:0;if(((rot%360)+360)%360===want)return;
   const a=rot;rot+=180;app.style.transform=`rotate(${rot}deg)`;document.documentElement.dataset.flipped=rot%360?1:'';
   if(anim&&!calm){app.animate([{transform:`rotate(${a}deg)`},{transform:`rotate(${a+90}deg) scale(.55)`},{transform:`rotate(${rot}deg)`}],{duration:750,easing:'cubic-bezier(.5,0,.2,1)'});tone(260,0,.5,'sine',.15,720)}}
@@ -272,8 +277,9 @@ $('pls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{col,s
   if(col){const p=S.players[col];do p.c=(p.c+1)%8;while(S.players.length<8&&S.players.some(q=>q!==p&&q.c===p.c))}
   save();draw()};
 $('add').onclick=()=>{const c=COL.findIndex((_,i)=>!S.players.some(p=>p.c===i));S.players.push(seat(Math.max(0,c),S.players[S.players.length-1].side^1));save();draw();$('setP').scrollTop=1e4};
+$('roundP').onclick=e=>{if(e.target.id==='next'){wake();G.next()}};
 $('start').onclick=()=>{wake();begin()};
 
 /* called by boot.js once every game has registered */
-function start(d){openPics();const t=read(TABLE)||read('clatter-v1');if(t&&Array.isArray(t.players)&&t.players.length){S.players=t.players.map(({n,c,side,wins,pid})=>({n:n||'',c:c||0,side:side?1:0,wins:wins||0,pid}));S.flip=t.flip!==false;S.mute=!!t.mute}
+function start(d){openPics();const t=read(TABLE)||read('clatter-v1');if(t&&Array.isArray(t.players)&&t.players.length){S.players=t.players.map(plain);S.flip=t.flip!==false;S.mute=!!t.mute}
   const id=(d&&d.at)||at();if(id&&GAMES[id]){if(d&&d.S)try{localStorage.setItem(GAMES[id].key,d.S)}catch(e){}enter(id)}else draw()}

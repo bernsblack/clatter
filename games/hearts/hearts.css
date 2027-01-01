@@ -1,0 +1,12 @@
+/* Hearts: everyone's seat sits around the table, with the player holding the phone at the bottom */
+#hTable{position:relative;flex:1;min-height:0;--h:min(62px,15.5vw,10vh)}
+.seat{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;width:96px;font-size:13px;line-height:1.1}
+.seat p{display:flex;align-items:center;gap:5px;background:#ffffff80;border-radius:16px;padding:2px 8px 2px 3px;max-width:100%}.seat p span:not(.av){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat.on p{background:var(--ink);color:#fff}.seat .hole{border:2.5px dashed #211a3344;background:#ffffff26}.seat.won .cd{animation:just .5s ease-in-out infinite alternate}
+.seat .pts{display:flex;align-items:center;gap:2px;font:400 15px/1 var(--show)}.seat .pts .suit{font-size:12px}
+.seat.won p{background:#fff;color:var(--ink)}
+.hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:104px;min-height:74px;border-radius:20px;display:grid;place-items:center;align-content:center;gap:4px;font-size:13px;line-height:1.15;text-align:center;padding:6px}
+.hub .suit{font-size:30px}.hub .shut{opacity:.35}
+#hTable.go{background:#ffffff59;box-shadow:inset 0 0 0 4px var(--ink)}
+#hTable>.cap{position:absolute;left:12px;top:5px;font-size:13px;line-height:1.2;text-align:left}
+@media(max-height:620px){.seat{gap:1px;font-size:12px}.hub{min-height:0;gap:1px}.hub .suit{font-size:22px}}

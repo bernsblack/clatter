@@ -44,18 +44,18 @@ function drawSheet(){const cell=v=>`<td>${v??''}</td>`,P=S.players,line=(t,f)=>`
 function drawDice(){const play=S.phase==='play',p=me();$('who').textContent=headline();
   tray.dies.forEach((d,i)=>{d.classList.toggle('held',play&&!!S.held[i]);d.setAttribute('aria-label',`Die ${i+1}: ${S.dice[i]||'blank'}${S.held[i]?', held':''}`)});tray.paint();
   if(!play)return;
-  const canUndo=S.undo&&S.rolls===0&&!busy,left=3-S.rolls;
-  $('hint').innerHTML=canUndo?'<button data-undo id="undo" style="text-decoration:underline;padding:10px 20px;margin:-10px 0">Undo last score</button>':S.real?(ready()?'Pick a box to score, or tap a die to change it':'Tap in the dice you rolled'):busy?'':S.rolls===0?S.throw?'Three throws a turn':'Three rolls. Make them count.':left?'Tap dice to hold them, or pick a box':'Pick a box to score';
-  $('roll').hidden=S.real||S.throw;$('tip').hidden=!S.throw;$('tip').textContent=busy?'':!left?'No throws left':S.rolls&&S.held.every(x=>x)?'All five held':S.rolls?`Throw again (${left} left)`:'Hold the dice, drag and let go';$('pad').hidden=!S.real;
-  $('roll').textContent=S.rolls===0?'Roll':left?`Roll again (${left} left)`:'No rolls left';
-  $('roll').disabled=busy||!left||(S.rolls>0&&S.held.every(x=>x));
+  const bot=me().bot,canUndo=S.undo&&S.rolls===0&&!busy&&!bot,left=3-S.rolls;
+  $('hint').innerHTML=bot?`${esc(name(p))} is playing`:canUndo?'<button data-undo id="undo" style="text-decoration:underline;padding:10px 20px;margin:-10px 0">Undo last score</button>':S.real?(ready()?'Pick a box to score, or tap a die to change it':'Tap in the dice you rolled'):busy?'':S.rolls===0?S.throw?'Three throws a turn':'Three rolls. Make them count.':left?'Tap dice to hold them, or pick a box':'Pick a box to score';
+  $('roll').hidden=S.real||S.throw;$('tip').hidden=!S.throw;$('tip').textContent=bot?'Watch and weep':busy?'':!left?'No throws left':S.rolls&&S.held.every(x=>x)?'All five held':S.rolls?`Throw again (${left} left)`:'Hold the dice, drag and let go';$('pad').hidden=!S.real;
+  $('roll').textContent=bot?'Computer\'s turn':S.rolls===0?'Roll':left?`Roll again (${left} left)`:'No rolls left';
+  $('roll').disabled=bot||busy||!left||(S.rolls>0&&S.held.every(x=>x));
   drawCard(p)}
 
 /* ---------- flow ---------- */
 const canRoll=()=>S.phase==='play'&&!S.real&&!busy&&S.rolls<3&&!(S.rolls&&S.held.every(x=>x));
 function roll(vec){
   if(!canRoll())return;
-  wake();busy=true;just=-1;S.undo=null;S.rolls++;
+  wake();busy=true;just=-1;seal();S.rolls++;
   S.dice=S.dice.map((v,i)=>S.held[i]?v:rollDie());save();
   for(let i=0;i<4;i++)hitDie('clink',i*.028+Math.random()*.02,.12+Math.random()*.14,Math.random()*.4-.2);buzz(30);
   S.dice.forEach((v,i)=>S.held[i]||tray.set(i,v,true,vec));draw();
@@ -77,8 +77,8 @@ function score(i,sure){const p=me();if(busy||!ready()||!open(i,S.dice,p.sc))retu
   just=i;busy=true;draw();just=-1;
   pop(v?'+'+v:'0');buzz(v?25:[90]);
   if(v){burst(Math.min(130,8+v*1.6));arp([392,494,587,784,988].slice(0,v>=40?5:v>=25?4:v>=12?3:2),.07)}else{tone(220,0,.4,'sawtooth',.1,90)}
-  clearTimeout(timer);timer=setTimeout(()=>{S.undo=undo;next()},calm?700:1150)}
-const clear=()=>{S.rolls=0;S.held=[0,0,0,0,0]},show=()=>S.dice.forEach((v,i)=>tray.set(i,v));
+  clearTimeout(timer);timer=setTimeout(()=>{if(!p.bot)S.undo=undo;next()},calm?700:1150)}
+const clear=()=>{S.plan=0;S.rolls=0;S.held=[0,0,0,0,0]},show=()=>S.dice.forEach((v,i)=>tray.set(i,v));
 function next(){busy=false;clear();
   if(S.players.every(p=>p.sc.every(x=>x!=null)))celebrate();
   else S.turn=(S.turn+1)%S.players.length;
@@ -90,21 +90,37 @@ addGame({id:'dice',title:'Five Dice',art:ART,html:HTML,options:OPTIONS,how:HOW,k
   sound:{die:'bone',top:'felt',pitch:0,hard:0,body:0,ring:0,bright:0,bounce:0,rattle:0,knock:0,room:0}, // paste new settings from the sound lab here
   fresh:()=>({phase:'setup',flip:true,real:false,throw:false,mute:false,turn:0,first:0,dice:[5,2,6,3,4],held:[0,0,0,0,0],rolls:0,undo:null}),
   enter(){just=-1;if(S.phase==='setup'){clear();if(S.dice.includes(0))S.dice=[5,2,6,3,4]}show()},
-  deal(){S.players.forEach(p=>{p.sc=Array(13).fill(null);p.extra=0});clear();if(S.real){S.dice=[0,0,0,0,0];show()}},
-  draw:drawDice,sheet:drawSheet,total:p=>p.sc?total(p):0,
+  deal(){if(humans()<S.players.length)S.real=false;S.players.forEach(p=>{p.sc=Array(13).fill(null);p.extra=0});clear();if(S.real){S.dice=[0,0,0,0,0];show()}},
+  draw:drawDice,bot:l=>bot(l),sheet:drawSheet,total:p=>p.sc?total(p):0,
   toggled(k){if(k==='throw'&&S.throw)S.real=false;if(k==='real'&&S.real)S.throw=false},
   result:p=>({x:(p.sc[11]===50?1:0)+p.extra}),val:x=>x.s,show:v=>Math.round(v),x:['Clatter','Clatters']});
 
+/* ---------- computer player ---------- */
+/* What the best use of these dice is worth, with every chance of every roll counted exactly. Dice are kept as a sorted string. */
+const PAR=[2,5,8.5,12,15.500,19,22,13,22,29,32,16,22];
+const gain=(i,d,p,lvl)=>{const v=pts(i,d,p.sc)+(five(d)&&p.sc[11]===50?100:0);return lvl<3?v-PAR[i]*.6:v-PAR[i]+(i<6?(v-3*(i+1))*.55:0)};
+const pickBox=(d,p,lvl)=>bestOf(CAT.map((_,i)=>i).filter(i=>open(i,d,p.sc)),i=>gain(i,d,p,lvl));
+function odds(value){const memo={},E=k=>{if(k in memo)return memo[k];if(k.length===5)return memo[k]=value(k);let s=0;for(let v=1;v<7;v++)s+=E([...k,v].sort().join(''));return memo[k]=s/6};return E}
+const keeps=d=>{const m=new Map();for(let b=0;b<32;b++){const h=d.map((_,i)=>b>>i&1);m.set(d.filter((_,i)=>h[i]).sort().join(''),h)}return m};
+function bot(lvl){const p=me(),left=3-S.rolls;
+  if(!S.rolls||S.plan){S.plan=0;roll();return}
+  const d=S.dice;let hold=[1,1,1,1,1];
+  if(left&&slip(lvl,.35)){const c=cnt(d),m=c.indexOf(Math.max(...c))+1;hold=pts(8,d,p.sc)||pts(10,d,p.sc)?hold:d.map(x=>x===m?1:0)}
+  else if(left){const box=k=>{const q=[...k].map(Number);return gain(pickBox(q,p,lvl),q,p,lvl)};let E=odds(box);
+    if(left===2){const E1=E;E=odds(k=>Math.max(...[...keeps([...k].map(Number)).keys()].map(E1)))}
+    const K=keeps(d);hold=K.get(bestOf([...K.keys()],k=>k.length===5?box(k):E(k)))}
+  if(!left||hold.every(Boolean)){S.held=[0,0,0,0,0];score(pickBox(d,p,lvl),true)}else{S.held=hold;S.plan=1;tone(620,0,.09,'square',.07);save();draw()}}
+
 /* ---------- input: the page parts exist once the game is added ---------- */
-const tray=DiceTray($('dice'),{n:5,area:$('tray'),held:i=>S.phase==='play'&&!!S.held&&!!S.held[i],byHand:()=>S.throw,ready:()=>S.phase==='setup'||canRoll(),
+const tray=DiceTray($('dice'),{n:5,area:$('tray'),held:i=>S.phase==='play'&&!!S.held&&!!S.held[i],byHand:()=>S.throw,ready:()=>S.phase==='setup'||(canRoll()&&!me().bot),
   onThrow(vec){if(S.phase==='setup'){wake();S.dice=S.dice.map(rollDie);S.dice.forEach((v,i)=>tray.set(i,v,true,vec));save()}else roll(vec)},
   onTap(i){wake();if(S.phase!=='play'){S.dice[i]=rollDie();tray.set(i,S.dice[i],true);return}
-    if(busy)return;
+    if(busy||me().bot)return;
     if(S.real){S.dice[i]=0;tray.set(i,0)}else{if(!S.rolls)return;S.held[i]=S.held[i]?0:1;tone(S.held[i]?620:420,0,.09,'square',.07)}
     buzz(10);save();draw()}});
 $('pad').innerHTML=[1,2,3,4,5,6].map(v=>`<button data-v="${v}">${v}</button>`).join('');
 $('pad').onclick=e=>{const v=+e.target.dataset.v,i=S.dice.indexOf(0);if(!v||i<0||busy)return;wake();S.undo=null;S.rolls=1;S.dice[i]=v;tray.set(i,v);hitDie('clunk',0,.5);buzz(10);save();draw();if(ready())landed()};
-$('card').onclick=e=>{const b=e.target.closest('[data-c]');if(b)score(+b.dataset.c)};
-$('roll').onclick=()=>roll();
+$('card').onclick=e=>{const b=e.target.closest('[data-c]');if(b&&!me().bot)score(+b.dataset.c)};
+$('roll').onclick=()=>me().bot||roll();
 $('zNo').onclick=()=>$('zero').hidden=true;$('zYes').onclick=()=>{$('zero').hidden=true;score(zeroBox,true)};$('zero').onclick=e=>{if(e.target===$('zero'))$('zero').hidden=true};
 })();

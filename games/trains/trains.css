@@ -20,13 +20,9 @@
 .cars .gap{width:58px;height:1px}
 .flag{position:absolute;right:8px;top:50%;translate:0 -50%;background:var(--ink);color:#fff;font-size:13px;line-height:1;border-radius:8px;padding:6px 8px;pointer-events:none}
 /* the hand */
-#hand{flex:none;display:grid;gap:9px;padding-top:10px}
-#msg{text-align:center;font-size:15px;line-height:1.2;min-height:18px}
-.acts{display:flex;gap:8px}.acts .big{min-height:50px;font-size:18px;flex:1.5}.acts .alt{flex:1}
-#roundP{flex:1 1 60%;display:grid;grid-auto-rows:max-content;gap:8px;align-content:start;padding:16px}
 .rank>.left{flex-wrap:wrap;gap:4px;--h:16px;padding:0 14px 10px;min-height:0}
-#tOpts{display:grid;gap:8px;flex:none}#tOpts p{font-size:15px}.seg{display:flex;gap:6px}.seg button{flex:1;min-height:46px;border-radius:13px;background:var(--soft);font-size:15px;line-height:1.15;padding:4px}.seg [aria-pressed=true]{background:var(--ink);color:#fff}.seg :disabled{opacity:.4}
-@media(max-height:740px){#hand{gap:7px}.acts .big{min-height:46px;height:46px}#yard{padding:5px 0;gap:2px}.setup #rail,.over #rail,.round #rail{flex-basis:150px}}
+#tOpts{display:grid;gap:8px;flex:none}#tOpts p{font-size:15px}
+@media(max-height:740px){#yard{padding:5px 0;gap:2px}.setup #rail,.over #rail,.round #rail{flex-basis:150px}}
 @media(max-height:620px){#yard{gap:0}.sig{min-height:34px}.sig b{font-size:18px}.trk{min-height:29px}.setup #rail,.over #rail,.round #rail{flex-basis:126px}.eng{zoom:.84}}
 .held-in .ln.no{opacity:.82}
 .held-in .ln .tl{background:color-mix(in srgb,var(--p) 30%,#fff)}

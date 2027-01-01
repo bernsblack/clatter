@@ -17,8 +17,8 @@ const dominoTile=([a,b],up,cls='')=>`<span class="tl ${up?'v':'h'} ${a===b?'dbl'
 const dominoPips=h=>sum(h.map(t=>t[0]+t[1]));
 const dominoSet=m=>{const s=[];for(let a=0;a<=m;a++)for(let b=a;b<=m;b++)s.push([a,b]);return s};
 /* longest run that can be laid from value v; capped so a big hand never stalls the phone */
-function dominoLine(hand,v){let best=[],bs=-1,n=0;const used=hand.map(()=>false),path=[];
-  const go=(e)=>{if(n++>60000)return;const last=path.length&&hand[path[path.length-1]],s=path.length+(last&&last[0]===last[1]?-.6:0)+sum(path.map(i=>hand[i][0]+hand[i][1]))*.001;
+function dominoLine(hand,v,cap=60000){let best=[],bs=-1,n=0;const used=hand.map(()=>false),path=[];
+  const go=(e)=>{if(n++>cap)return;const last=path.length&&hand[path[path.length-1]],s=path.length+(last&&last[0]===last[1]?-.6:0)+sum(path.map(i=>hand[i][0]+hand[i][1]))*.001;
     if(s>bs){bs=s;best=[...path]}
     const c=hand.map((t,i)=>i).filter(i=>!used[i]&&hand[i].includes(e));c.sort((a,b)=>(hand[b][0]===hand[b][1])-(hand[a][0]===hand[a][1]));
     for(const i of c){used[i]=true;path.push(i);go(hand[i][0]===e?hand[i][1]:hand[i][0]);path.pop();used[i]=false}};

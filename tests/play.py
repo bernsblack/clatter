@@ -61,6 +61,56 @@ def trains(b, n, double=12, length=3, long=True):
     assert len(r) == n and {x['s'] for x in r if x['w']} == {min(tot)}, r
     print(f'trains: {n} players, double {s["set"]}, {R} rounds ok', tot, kinds)
 
+CARDS = """k=>{const P=document.querySelector(k==='eights'?'#eHand':'#hHand'),vis=e=>e&&e.offsetParent,T=document.querySelector(k==='eights'?'#eTable':'#hStage');
+ const nx=document.querySelector('#next');if(vis(nx)){nx.click();return 'next'} if(!vis(P)||busy)return 'wait';
+ const see=P.querySelector('#see');if(see){see.click();return 'see'} const suit=P.querySelectorAll('[data-suit]');if(suit.length){suit[Math.random()*4|0].click();return 'suit'}
+ const give=P.querySelector('#hGive');if(give&&!give.disabled){give.click();return 'give'}
+ const lit=T.querySelector('.go[data-t],[data-t].go');if(lit){lit.click();return 'play'}
+ const tap=b=>{const r=b.getBoundingClientRect(),o={bubbles:true,pointerId:1,isPrimary:true,clientX:r.x+5,clientY:r.y+5};b.dispatchEvent(new PointerEvent('pointerdown',o));b.dispatchEvent(new PointerEvent('pointerup',o))};
+ const t=[...P.querySelectorAll('[data-h]:not(.no)'+(give?':not(.on)':''))];if(t.length&&(give||Math.random()<.93)){tap(t[Math.random()*t.length|0]);return 'pick'}
+ for(const id of['#eDraw2','#eEnd']){const b=P.querySelector(id);if(b&&!b.disabled){b.click();return id}} if(t.length){tap(t[0]);return 'pick'} return 'wait'}"""
+WHOLE = """k=>{const s=JSON.parse(localStorage['clatter-'+k+'-v1']);if(s.phase!=='play')return '';
+ if(k==='eights'){const a=[...s.deck,...s.pile,...s.players.flatMap(p=>p.hand)].map(String),w=s.players.length>5?104:52;return a.length===w&&new Set(a).size===w?'':'cards '+a.length+' of '+w}
+ const a=[...s.gone,...s.players.flatMap(p=>[...p.hand,...(p.give||[])])].map(String),w={3:51,4:52,5:50,6:48}[s.players.length];return a.length===w&&new Set(a).size===w?'':'cards '+a.length+' of '+w}"""
+def cards(b, k, n, length, comps=0):
+    g = page(b, fast=True); g.click(f'[data-play={k}]')
+    while g.locator('.pl').count() < n: g.click('#add')
+    for i in range(n):
+        on = g.locator('.pl').nth(i).locator('[data-bot]').get_attribute('aria-pressed') == 'true'
+        if on != (i >= n - comps): g.locator('.pl').nth(i).locator('[data-bot]').click()
+    for i in range(n - comps): g.fill(f'#pn{i}', f'P{i + 1}')
+    g.click(f'[data-seg=len][data-v="{length}"]'); g.click('#start'); moves = 0; kinds = {}
+    while not g.is_visible('#overP'):
+        q = g.evaluate(CARDS, k); kinds[q] = kinds.get(q, 0) + 1; moves += 1; bad = g.evaluate(WHOLE, k); assert not bad, bad; assert moves < 30000, ('stuck', state(g, f'clatter-{k}-v1'))
+        if q == 'wait': g.wait_for_timeout(4)
+    s = state(g, f'clatter-{k}-v1'); tot = [sum(p['rs']) for p in s['players']]
+    if k == 'hearts': assert all(sum(p['rs'][i] for p in s['players']) in (26, 26 * (n - 1)) for i in range(len(s['players'][0]['rs']))), tot
+    if length: assert len(s['players'][0]['rs']) == length
+    r = [x for x in json.loads(g.evaluate("localStorage['clatter-results']||'[]'")) if x['a'] == k]; assert len(r) == n - comps, r
+    print(f'{k}: {n - comps} people, {comps} computers ok', tot, kinds)
+
+def league(b, k, levels, games, length):
+    """computers only: nobody touches the screen, and the better level should do better"""
+    score = {}; wins = {}
+    for _ in range(games):
+        g = page(b, fast=True); g.click(f'[data-play={k}]')
+        while g.locator('.pl').count() < len(levels): g.click('#add')
+        for i, l in enumerate(levels):
+            q = g.locator('.pl').nth(i)
+            if q.locator('[data-bot]').get_attribute('aria-pressed') != 'true': q.locator('[data-bot]').click()
+            while g.locator('.pl').nth(i).locator('.lvl').inner_text() != ['', 'Easy', 'Medium', 'Hard'][l]: g.locator('.pl').nth(i).locator('.lvl').click()
+        if k in ('eights', 'hearts'): g.click(f'[data-seg=len][data-v="{length}"]')
+        if k == 'trains': g.click(f'[data-len="{length}"]')
+        g.click('#start')
+        for _ in range(9000):
+            if g.is_visible('#overP'): break
+            if g.is_visible('#next'): g.evaluate("document.querySelector('#next').click()")
+            g.wait_for_timeout(15)
+        assert g.is_visible('#overP'), ('league stuck', k); res = g.evaluate("S.players.map(p=>[p.bot,G.total(p),winners().includes(p)?1:0])")
+        for l, t, w in res: score.setdefault(l, []).append(t); wins[l] = wins.get(l, 0) + w
+        g.context.close()
+    names = ['', 'easy', 'medium', 'hard']; print(f'league {k}:', {names[l]: (round(sum(v) / len(v), 1), f'{wins[l]} wins') for l, v in sorted(score.items())})
+
 def moved(b):
     """someone with saved dice games from before there was a menu"""
     g = page(b); g.evaluate("""()=>{localStorage.clear();const pl=(n,c,side,pid)=>({n,c,side,wins:1,pid,sc:[3,...Array(12).fill(null)],extra:0});
@@ -75,15 +125,24 @@ FIT = """()=>{const H=innerHeight,W=innerWidth,bad=[];for(const e of document.qu
 def layouts(b):
     for w, h in [(320, 568), (375, 553), (360, 640), (390, 664), (412, 780), (390, 797), (667, 331)]:
         for n in (2, 4, 8):
-            g = page(b, w, h); out = {}
-            if n == 2: shot(g, f'home-{w}x{h}'); out['home'] = g.evaluate(FIT)
-            g.click('[data-play=trains]')
-            for i in range(n - 2): g.click('#add')
-            g.wait_for_timeout(120); shot(g, f'setup-{w}x{h}-{n}'); g.click('#start'); g.wait_for_timeout(300); out['pass'] = g.evaluate(FIT); g.click('#see'); g.click('#lineB'); g.wait_for_timeout(150); out['hand'] = g.evaluate(FIT); shot(g, f'hand-{w}x{h}-{n}')
-            bad = {k: v for k, v in out.items() if v}
-            if bad: print('  off screen', w, h, n, 'players', bad)
-            g.context.close()
+            for k in ('trains', 'eights', 'hearts'):
+                if k == 'hearts' and n == 2: continue
+                g = page(b, w, h); out = {}
+                if n == 2 and k == 'trains': shot(g, f'home-{w}x{h}'); out['home'] = g.evaluate(FIT)
+                g.click(f'[data-play={k}]'); m = min(n, 6) if k == 'hearts' else n
+                while g.locator('.pl').count() < m: g.click('#add')
+                for q in range(m):
+                    if g.locator('.pl').nth(q).locator('[data-bot]').get_attribute('aria-pressed') == 'true': g.locator('.pl').nth(q).locator('[data-bot]').click()
+                g.wait_for_timeout(120); shot(g, f'setup-{k}-{w}x{h}-{n}'); g.click('#start'); g.wait_for_timeout(250); out['pass'] = g.evaluate(FIT); g.locator('#see:visible').click(); g.wait_for_timeout(120); out['hand'] = g.evaluate(FIT); shot(g, f'{k}-{w}x{h}-{n}')
+                bad = {a: v for a, v in out.items() if v}
+                if bad: print('  off screen', k, w, h, m, 'players', bad)
+                g.context.close()
 if __name__ == '__main__':
     with sync_playwright() as p:
-        b = p.chromium.launch(); moved(b); dice(b); trains(b, 2, 9); trains(b, 4, 9, 0); trains(b, 3, 12, 3, False); trains(b, 6); trains(b, 8); layouts(b); b.close()
+        b = p.chromium.launch(); moved(b); dice(b); trains(b, 2, 9); trains(b, 4, 9, 0); trains(b, 3, 12, 3, False); trains(b, 6); trains(b, 8)
+        for n, l in ((2, 3), (4, 3), (8, 1)): cards(b, 'eights', n, l)
+        for n, l in ((3, 1), (4, 4), (5, 1), (6, 1)): cards(b, 'hearts', n, l)
+        cards(b, 'eights', 4, 1, 3); cards(b, 'hearts', 4, 1, 3); cards(b, 'hearts', 4, 1, 2)
+        for k, L in (('dice', 0), ('trains', 3), ('eights', 3), ('hearts', 4)): league(b, k, [1, 2, 3, 3] if k == 'dice' else [1, 2, 3, 2], int(os.environ.get('LEAGUE', 2)), L)
+        layouts(b); b.close()
     assert not errors, errors; print('all good')
