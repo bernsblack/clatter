@@ -1,0 +1,10 @@
+/* A private hand: see hand.js */
+.held-in{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;touch-action:none}
+.held-in button{touch-action:none;transition:transform .12s;line-height:0}
+.held-in .no{opacity:.5}.held-in .on{transform:translateY(-7px)}.held-in .on>*{box-shadow:0 0 0 3px var(--ink),0 9px 0 -2px #211a3333}
+.held-in .new{animation:just .5s cubic-bezier(.3,1.8,.5,1)}
+.wig{animation:wig .3s}@keyframes wig{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#cover{display:grid;gap:10px;justify-items:center;text-align:center;padding:6px 0 2px}#cover h2{font-size:25px}#cover .big{min-height:54px}
+#cover .link{min-height:40px;text-decoration:underline;font-size:15px;padding:0 20px}
+#ghost{position:absolute;z-index:7;pointer-events:none;left:0;top:0;margin:0}
+@media(max-height:620px){#cover h2{font-size:21px}}

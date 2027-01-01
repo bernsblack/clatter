@@ -1,0 +1,7 @@
+/* Domino kit: a tile is two squares of side --h */
+.tl{display:inline-flex;background:#fff;border-radius:calc(var(--h)*.2);box-shadow:inset 0 0 0 1px #211a331a,inset 0 calc(var(--h)*-.09) 0 #dcd5e8,0 2px 0 #211a3326;position:relative}
+.tl.v{flex-direction:column}.tl i,.sock i{display:block;width:var(--h);height:var(--h);background:center/contain no-repeat}
+.tl::after{content:"";position:absolute;background:#211a334d;border-radius:2px}
+.tl.h::after{left:calc(50% - .75px);top:16%;bottom:16%;width:1.5px}.tl.v::after{top:calc(50% - .75px);left:14%;right:14%;height:1.5px}
+.tl.dbl{box-shadow:inset 0 0 0 2px var(--ink),0 2px 0 #211a3326}
+.tl.hot{animation:hot .6s ease-in-out infinite alternate}@keyframes hot{to{transform:scale(1.12)}}

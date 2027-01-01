@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Clatter dice game</title>
-<meta name="claude:search" content="Clatter is a pass-and-play dice game for one to eight people sharing one phone, in the family of Yacht and other five-dice, thirteen-category score games. Players roll with a button or by dragging and throwing tumbling 3D dice, hold the ones they like, fill a score card, and the screen spins around to face the next player. It has bright player colours, sound, confetti, undo, a mode for scoring real dice, and a leaderboard with winner selfies kept on the device.">
+<title>Clatter games</title>
+<meta name="claude:search" content="Clatter is a small collection of pass-and-play games for people sharing one phone. Five Dice is a roll-and-hold dice game in the family of Yacht. Trains is a domino game in the style of Mexican Train, with private hands, locomotives and open tracks. Bright player colours, a screen that flips to face each player, sound, confetti, and a leaderboard with winner selfies kept on the device.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="A pass-and-play dice game for one phone.">
+<meta name="description" content="Pass-and-play games for one phone: dice and dominoes.">
 <meta name="theme-color" content="#ff7a59">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,24 +13,13 @@
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Titan+One&display=swap">
-<style>
-/* One bright palette in both themes: the ground is the current player's colour, the score card is white, held dice go dark */
-:root{--ink:#211a33;--paper:#fff;--soft:#f1edf7;--dim:#6b6480;--p:#ff7a59;--show:"Titan One","Arial Rounded MT Bold",sans-serif}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{margin:0;overscroll-behavior:none;color-scheme:light;background:var(--p);color:var(--ink);font:800 16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;transition:background .5s;user-select:none;-webkit-user-select:none}
-button,input{font:inherit;color:inherit}
-button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
-button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-h1,h2,p{margin:0}h1,h2{font:400 34px/1.05 var(--show)}
-[hidden]{display:none!important}
-#app{position:relative;height:100%;max-width:640px;margin:auto;display:flex;flex-direction:column}
-.big{min-height:56px;border-radius:18px;background:var(--ink);color:#fff;font:400 21px/1 var(--show);width:100%;box-shadow:0 5px 0 #0004;transition:transform .08s,box-shadow .08s}
-.big:active{transform:translateY(4px);box-shadow:0 1px 0 #0004}
-.big:disabled{opacity:.45}
-.alt{background:var(--soft);color:var(--ink);box-shadow:none}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><style>.edge body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+<link rel="stylesheet" href="kits/dice/dice.css?v=10">
+<link rel="stylesheet" href="kits/dominoes/dominoes.css?v=10">
+<link rel="stylesheet" href="games/five-dice/five-dice.css?v=10">
+<link rel="stylesheet" href="shared/shell.css?v=10">
+<link rel="stylesheet" href="shared/hand.css?v=10">
+<link rel="stylesheet" href="games/trains/trains.css?v=10">
+<style>.edge body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 /* iPhone home-screen app: the page starts under the clock, and iOS often makes it too short by the same amount.
    Push the game below the clock, stop above the home bar, and let the strip left at the bottom continue the card. */
 .ios{background:#fff;transition:background .5s}.ios body{height:calc(100% - var(--home,0px));padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}</style>
@@ -42,589 +31,41 @@ const de=document.documentElement,short=Math.max(screen.width,screen.height)-Mat
 de.classList.toggle('ios',!!navigator.standalone);de.style.setProperty('--home',short<20?'env(safe-area-inset-bottom)':'0px');
 de.classList.toggle('edge',!!app&&!navigator.standalone&&short<20)};edge();addEventListener('resize',edge)}
 </script></head><body><div id="app">
-
-<style>
-#bar{display:flex;gap:8px;padding:10px 12px 0;align-items:center}
-#chips{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-#chips button{flex:none;min-height:44px;padding:3px 12px;border-radius:14px;background:#ffffff70;text-align:left;line-height:1.15;max-width:130px}
-#chips div{min-width:0}#chips div span{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#chips b{font:400 17px/1 var(--show)}
-#chips .on{background:var(--ink);color:#fff}
-.ic{flex:none;width:44px;height:44px;border-radius:14px;background:#ffffff70;display:grid;place-items:center}
-.ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-</style>
-<header id="bar"><div id="chips"></div>
+<main id="home" data-on="home"><h1>Clatter</h1><div id="games"></div>
+<footer><button class="big alt" id="cupH">Leaderboard</button><button class="ver"></button></footer></main>
+<button class="ic corner" id="homeB" data-on="*:setup" data-home aria-label="All games"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ic corner" data-on="*:setup" id="cupB" aria-label="Leaderboard"><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500c0 3 1.500 4.500 3.800 4.700M17 6h3.500c0 3-1.500 4.500-3.800 4.700M12 15v4M8 20h8"/></svg></button>
+<div id="pop" aria-live="polite"></div>
+<header id="bar" data-on="*:play,round"><div id="chips"></div>
 <button class="ic" id="snd" aria-label="Sound"></button>
 <button class="ic" id="menuB" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
-
-<style>
-#bar,#act{flex:none}#tray{position:relative;flex:1 0 158px;min-height:158px;display:flex;flex-direction:column;justify-content:center;gap:16px;touch-action:none;text-align:center}
-#who{font:400 clamp(24px,7.5vw,34px)/1.1 var(--show);padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.setup #who{font-size:clamp(54px,17vw,84px)}
-#dice{--s:min(15vw,72px);display:flex;justify-content:center;gap:min(3vw,16px);padding:5px 0 16px}
-.die{position:relative;isolation:isolate;width:var(--s);height:var(--s)}
-.die::after{content:"";z-index:-1;position:absolute;left:8%;right:8%;bottom:-13px;height:9px;border-radius:50%;background:#0003;transition:.18s}
-.hop{display:block;width:100%;height:100%}
-.cube{position:absolute;left:-27%;top:-27%;width:154%;height:154%;pointer-events:none}
-.lift{display:block;width:100%;height:100%;transition:transform .18s cubic-bezier(.3,1.9,.5,1)}
-.held .lift{transform:translateY(-9px)}
-.held::after{left:20%;right:20%;opacity:.6}
-.blank{opacity:.4}
-#pop{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(58px,20vw,104px)/1 var(--show);color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0;z-index:3}
-#act{padding:0 14px 14px;display:grid;gap:8px}
-#hint{text-align:center;font-size:14px;line-height:1.2;min-height:17px}
-#tip{min-height:56px;border-radius:18px;border:3px dashed #211a3366;display:grid;place-items:center;text-align:center;padding:4px 12px;font:400 18px/1.15 var(--show)}
-.fling #tray{max-height:none;flex-grow:3;z-index:2}.fling #dice{cursor:grab}
-#pad{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
-#pad button{height:56px;border-radius:14px;background:var(--ink);color:#fff;font:400 24px/1 var(--show)}
-</style>
-<section id="tray"><button class="ic" id="cupB" aria-label="Leaderboard"><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500c0 3 1.500 4.500 3.800 4.700M17 6h3.500c0 3-1.500 4.500-3.800 4.700M12 15v4M8 20h8"/></svg></button><h1 id="who">Clatter</h1><div id="dice"></div><div id="pop" aria-live="polite"></div></section>
-<section id="act"><p id="hint"></p><button class="big" id="roll">Roll</button><div id="tip" hidden></div><div id="pad" hidden></div></section>
-
-<style>
-.panel{background:var(--paper);border-radius:24px 24px 0 0;padding:12px 12px 14px;flex:0 1 auto;overflow-y:auto}
-#card{display:grid;grid-template-rows:repeat(7,minmax(44px,auto));grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:column;gap:5px 8px}
-.row{display:flex;align-items:center;gap:8px;border-radius:12px;background:var(--soft);padding:0 10px;text-align:left;font-size:15px;line-height:1.1;width:100%;min-height:44px;transition:transform .1s}
-.row:active:not(:disabled){transform:scale(.96)}
-.row:disabled{cursor:default}
-.row span{flex:1}.row b{font:400 19px/1 var(--show)}
-.row svg{width:24px;height:24px;flex:none}
-.row.done{background:none;box-shadow:inset 0 0 0 2px var(--soft)}
-.row.can{background:var(--p)}
-.row.zero b{color:var(--dim)}
-.row.best{box-shadow:inset 0 0 0 3px var(--ink)}
-.row.bonus{background:none;display:block;padding:4px 4px 0}
-.row.bonus div{display:flex;justify-content:space-between;font-size:14px}
-.track{height:9px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:4px}.track i{display:block;height:100%;background:var(--p);border-radius:9px;transition:width .5s}
-.just{animation:just .6s cubic-bezier(.3,1.8,.5,1)}@keyframes just{0%{transform:scale(1.15)}}
-</style>
-<section class="panel" id="cardP"><div id="card"></div></section>
-
-<style>
-#setP,#overP{flex:1 1 60%;padding:18px 16px;display:flex;flex-direction:column;gap:10px}
-.pl{display:flex;gap:8px;align-items:center}
-.pl .dot{flex:none;width:44px;height:48px;border-radius:14px}
-.pl input{flex:1;height:48px;border-radius:14px;border:0;background:var(--soft);padding:0 14px;font-size:17px;user-select:text;-webkit-user-select:text}
-.pl .ic{background:var(--soft);height:48px}
-.sw{flex:none;display:flex;align-items:center;gap:12px;min-height:48px;text-align:left;width:100%;line-height:1.2}
-.sw span{flex:1}.sw small{display:block;font-size:14px;font-weight:600;color:var(--dim)}
-.sw i{flex:none;width:52px;height:30px;border-radius:30px;background:#c9c2d6;padding:4px;transition:.2s}.sw i::before{content:"";display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
-.sw[aria-checked=true] i{background:var(--ink)}.sw[aria-checked=true] i::before{transform:translateX(22px)}
-.rank{border-radius:14px;background:var(--soft);position:relative;overflow:hidden;flex:none}
-.rank i{position:absolute;inset:0 auto 0 0}
-.rank div{position:relative;display:flex;gap:10px;align-items:center;min-height:52px;padding:0 14px}
-.rank span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank small{font-size:13px}.rank b{font:400 24px/1 var(--show)}
-</style>
-<section class="panel" id="setP"><div id="pls" style="display:grid;gap:8px"></div><div id="saved"></div>
+<!-- each game adds its own sections here -->
+<section class="panel" id="setP" data-on="*:setup"><div id="pls" style="display:grid;gap:8px"></div><div id="saved"></div>
 <button class="big alt" id="add" style="flex:none">Add player</button>
-<button class="sw" id="flipS" role="switch"><span>Flip the screen between turns<small>Arrows set each player's side</small></span><i></i></button>
-<button class="sw" id="throwS" role="switch"><span>Throw the dice by hand<small>Hold the dice, drag and let go</small></span><i></i></button>
-<button class="sw" id="realS" role="switch"><span>Use real dice<small>Tap in your rolls to keep score</small></span><i></i></button>
+<button class="sw" id="flipS" data-sw="flip" role="switch"><span>Flip the screen between turns<small>Arrows set each player's side</small></span><i></i></button>
+<div id="opts"></div>
 <button class="big" id="start" style="flex:none">Start game</button><button class="ver"></button></section>
-<section class="panel" id="overP"><div id="win"></div><input type="file" id="cam" accept="image/*" capture="user" hidden><div id="ranks" style="display:grid;gap:8px"></div>
-<button class="big" id="again" style="flex:none">Play again</button><button class="big alt" id="cupO" style="flex:none">Leaderboard</button><button class="big alt" id="undoO" style="flex:none">Undo last score</button><button class="big alt" id="newO" style="flex:none">Change players</button></section>
-
-<style>
-.ov{position:absolute;inset:0;background:#211a33b0;z-index:5;display:flex;align-items:flex-end}
-.ov>div{background:#fff;border-radius:24px 24px 0 0;padding:20px 16px;width:100%;max-height:92%;overflow-y:auto;display:grid;gap:12px;animation:up .25s ease-out}@keyframes up{0%{transform:translateY(60%)}}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:6px 8px;text-align:right;white-space:nowrap;border-bottom:2px solid var(--soft)}
-td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#fff}
-thead th{border-radius:8px 8px 0 0;max-width:90px;overflow:hidden;text-overflow:ellipsis}
-tr:last-child td{font:400 18px/1.4 var(--show);border:0}
-details p{font-weight:600;font-size:16px;line-height:1.45;padding-top:8px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
-#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
-</style>
+<section class="panel" id="overP" data-on="*:over"><div id="win"></div><input type="file" id="cam" accept="image/*" capture="user" hidden><div id="ranks" style="display:grid;gap:8px"></div>
+<button class="big" id="again" style="flex:none">Play again</button><button class="big alt" id="cupO" style="flex:none">Leaderboard</button><button class="big alt" id="undoO" style="flex:none">Undo last score</button><button class="big alt" id="newO" style="flex:none">Change players</button><button class="big alt" data-home style="flex:none">All games</button></section>
 <div class="ov" id="sheet" hidden><div role="dialog" aria-label="Score sheet"><h2>Score sheet</h2><div class="scroll"><table id="tab"></table></div><button class="big" data-x>Back to the game</button></div></div>
 <div class="ov" id="menu" hidden><div role="dialog" aria-label="Menu"><h2>Menu</h2>
-<button class="sw" id="flipM" role="switch"><span>Flip the screen between turns</span><i></i></button>
+<button class="sw" id="flipM" data-sw="flip" role="switch"><span>Flip the screen between turns</span><i></i></button>
+<div id="menuOpts"></div>
 <button class="big alt" id="sheetB">Score sheet</button><button class="big alt" id="cupM">Leaderboard</button>
-<details><summary>How to play</summary>
-<p>Roll up to three times a turn. Tap dice to hold them before you roll again. Swipe up on the dice to roll, or, with hand throwing on, press the dice, shake them around and let go. Then tap a box to score, even if it's worth zero. Each box is used once, and the highest total after 13 rounds wins.</p>
-<p>The number boxes add up matching dice. Reach 63 there for a 35 point bonus. Three and four of a kind, and Chance, add all five dice. Full house is 25, a small straight (four in a row) 30, a large straight 40, and five of a kind is a Clatter, worth 50.</p>
-<p>Roll another Clatter after scoring 50 for one and you get 100 extra. If the Clatter box is already used, you must take the matching number box if it's open. Otherwise it's a wild card for the right-hand boxes at full value, then any number box for zero.</p></details>
-<button class="big alt" id="quit">End game</button><button class="big" data-x>Back to the game</button><button class="ver"></button></div></div>
-<style>
-.ver{flex:none;min-height:44px;font-size:14px;font-weight:600;color:#564f6b;text-align:center}
-#start{position:sticky;bottom:0;z-index:1;box-shadow:0 5px 0 #0004,0 0 0 16px #fff}#add,#start{flex:none}
-/* short phones: everything tightens so the whole card stays on screen */
-@media(max-height:740px){#tray{flex-basis:122px;min-height:122px;gap:10px}.play #who{font-size:25px}#dice{--s:min(15vw,62px)}
-#act{padding-bottom:10px;gap:6px}.play .big,#tip,#pad button{min-height:48px;height:48px}.panel{padding:10px 12px}
-#card{grid-template-rows:repeat(7,minmax(38px,auto));gap:4px 8px}.row{min-height:38px}#setP,#overP{gap:8px}}
-@media(max-height:620px){#bar{padding-top:6px}#tray{flex-basis:108px;min-height:108px;gap:8px}.play #who{font-size:22px}#dice{--s:min(14.5vw,52px)}.setup #who{font-size:40px}#setP .big{min-height:46px}#setP{gap:6px}.sw{min-height:44px}
-#card{grid-template-rows:repeat(7,minmax(33px,auto));gap:3px 8px}.row{min-height:33px}.row svg{width:21px;height:21px}.row.bonus{padding-top:0}.track{height:7px;margin-top:2px}.panel{padding-block:8px}}
-@media(max-width:345px){.row{font-size:13.5px;padding:0 8px;gap:6px}.row b{font-size:17px}}
-/* phone on its side: dice left, card right */
-@media(orientation:landscape) and (max-height:500px){#app{max-width:none;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr)}
-#bar,#tray,#act{grid-column:1}#tray{max-height:none;min-height:0}#bar{grid-row:1}#tray{grid-row:2}#act{grid-row:3}.setup #tray,.over #tray{grid-row:1/4}
-#dice{--s:min(7.6vw,62px);gap:1.5vw}.panel{grid-column:2;grid-row:1/4;border-radius:24px 0 0 24px;align-content:center}#cardP{display:grid}}
-</style>
-<style>
-#cupB{position:absolute;top:10px;right:12px;z-index:2}.play #cupB,.over #cupB{display:none}
-.av{flex:none;display:grid;place-items:center;width:var(--w,44px);height:var(--w,44px);border-radius:50%;background:var(--c);border:calc(var(--w,44px)*.07 + 1px) solid var(--c);font:400 calc(var(--w,44px)*.45)/1 var(--show);overflow:hidden}
-.av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-#chips button{display:flex;align-items:center;gap:7px}#chips .av{margin-left:-6px}
-.dot{display:grid;place-items:center}
-#saved{flex:none}#saved p{font-size:14px;font-weight:600;color:var(--dim)}#saved div{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
-#saved button{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;border-radius:22px;background:var(--soft);padding:0 14px 0 6px;font-size:15px}
-#win{flex:none;display:flex;align-items:center;gap:14px;background:var(--soft);border-radius:20px;padding:12px}
-#win>div{flex:1;display:grid;gap:8px;line-height:1.25}#win .big{min-height:48px;font-size:18px}
-.f{display:flex;gap:8px}.f input{flex:1;height:48px;border:0;border-radius:14px;padding:0 14px;font-size:17px;background:#fff;user-select:text;-webkit-user-select:text}.f .big{width:auto;padding:0 18px;flex:none}
-#board>div{height:92%;align-content:start}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:16px;padding:4px}.tabs button{min-height:44px;border-radius:13px}.tabs [aria-pressed=true]{background:var(--ink);color:#fff}
-.top{display:flex;align-items:center;gap:16px;width:100%;border-radius:20px;padding:14px;text-align:left}.top b{font:400 46px/1 var(--show);display:block}
-.lb{display:grid}.lb button{display:flex;align-items:center;gap:11px;min-height:60px;text-align:left;border-bottom:2px solid var(--soft);width:100%}
-.lb em{font:400 17px/1 var(--show);width:22px;text-align:center;color:var(--dim)}.lb span:not(.av){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
-.lb b{font:400 23px/1 var(--show)}.lb small,.top small{display:block;font-size:13.5px;font-weight:600;color:#564f6b;overflow:hidden;text-overflow:ellipsis}
-.pic{width:min(100%,340px);aspect-ratio:1;object-fit:cover;border-radius:24px;justify-self:center;border:6px solid var(--c)}
-.st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.st div{background:var(--soft);border-radius:14px;padding:10px 4px;font-size:14px;line-height:1.3}.st b{display:block;font:400 25px/1.1 var(--show)}
-#board .big{min-height:50px}.note{font-weight:600;font-size:15px;color:#564f6b}.hd{display:flex;align-items:center;gap:12px}.hd h2{flex:1;font-size:29px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hd .ic{background:var(--soft)}
-</style>
-<div class="ov" id="zero" hidden><div role="alertdialog" aria-labelledby="zT" aria-describedby="zP"><h2 id="zT"></h2><p class="note" id="zP" style="font-size:17px"></p><button class="big" id="zNo">Pick something else</button><button class="big alt" id="zYes"></button></div></div>
+<div id="how"></div>
+<button class="big alt" data-home>All games</button><button class="big alt" id="quit">End game</button><button class="big" data-x>Back to the game</button><button class="ver"></button></div></div>
 <div class="ov" id="board" hidden><div role="dialog" aria-label="Leaderboard" id="bIn"></div></div>
 <input type="file" id="resF" accept="application/json,.json" hidden>
 <canvas id="fx"></canvas>
 </div>
-
+<script src="shared/version.js?v=10"></script>
+<script src="shared/core.js?v=10"></script>
+<script src="shared/hand.js?v=10"></script>
+<script src="kits/dice/dice.js?v=10"></script>
+<script src="kits/dominoes/dominoes.js?v=10"></script>
+<script src="games/five-dice/five-dice.js?v=10"></script>
+<script src="games/trains/trains.js?v=10"></script>
+<script src="shared/boot.js?v=10"></script>
 <script>
-{
-const $=i=>document.getElementById(i),app=$('app'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const COL=['#ff7a59','#35cdbf','#ffc93c','#ff8fc4','#7fb8ff','#b4df48','#c9a9ff','#ffa04a'];
-const CAT=['Ones','Twos','Threes','Fours','Fives','Sixes','Three of a kind','Four of a kind','Full house','Small straight','Large straight','Clatter','Chance'];
-const PIP={0:[],1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-const ROT={0:[0,0],1:[0,0],2:[-90,0],3:[0,-90],4:[0,90],5:[90,0],6:[0,180]};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const KEY='clatter-v1';
-let S={phase:'setup',flip:true,real:false,throw:false,mute:false,players:[{n:'',c:0,side:0,wins:0},{n:'',c:1,side:1,wins:0}],turn:0,first:0,dice:[5,2,6,3,4],held:[0,0,0,0,0],rolls:0,undo:null};
-let saved=null,busy=false,just=-1,rot=0,timer=0;
-
-/* ---------- rules ---------- */
-const sum=d=>d.reduce((a,b)=>a+b,0);
-const cnt=d=>[1,2,3,4,5,6].map(v=>d.filter(x=>x===v).length);
-const five=d=>d[0]>0&&d.every(x=>x===d[0]);
-const run=(d,n)=>{let r=0;for(let v=1;v<=6;v++){r=d.includes(v)?r+1:0;if(r>=n)return true}return false};
-const wild=(d,sc)=>five(d)&&sc[11]!=null;
-function pts(i,d,sc){const c=cnt(d),m=Math.max(...c),w=wild(d,sc);
-  if(i<6)return c[i]*(i+1);
-  return[m>=3?sum(d):0,m>=4?sum(d):0,w||(c.includes(3)&&c.includes(2))?25:0,w||run(d,4)?30:0,w||run(d,5)?40:0,five(d)?50:0,sum(d)][i-6]}
-function open(i,d,sc){if(sc[i]!=null)return false;if(!wild(d,sc))return true;
-  if(sc[d[0]-1]==null)return i===d[0]-1;
-  const low=[6,7,8,9,10,12].some(k=>sc[k]==null);return low?i>5:true}
-const upper=p=>sum(p.sc.slice(0,6).map(x=>x||0));
-const total=p=>sum(p.sc.map(x=>x||0))+(upper(p)>=63?35:0)+p.extra*100;
-const name=p=>p.n.trim()||'Player '+(S.players.indexOf(p)+1);
-
-/* ---------- sound ---------- */
-let ac=null;
-const wake=()=>{if(S.mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{});if(!kit)setTimeout(makeKit,60)}catch(e){}};
-function tone(f,t=0,len=.16,type='triangle',v=.2,to=0){if(!ac||S.mute)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+len);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+len);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+len)}
-/* The sound the game uses. To change it, paste new settings from the dice sound lab here. */
-const SOUND={die:'bone',top:'felt',pitch:0,hard:0,body:0,ring:0,bright:0,bounce:0,rattle:0,knock:0,room:0};
-/* ===== Dice sound engine. The same code can drop into the game; all it needs is a settings object. =====
-   A hit = a contact pulse a fraction of a millisecond long. We hear (1) the pulse itself, as the die is jolted to a stop,
-   and (2) the surface ringing in reply, through ~36 resonances whose decay follows the material's internal friction:
-   decay time = 1 / (pi * frequency * loss). Harder contact means a shorter pulse, which means a brighter sound. */
-const DICE={ // tc contact ms, ring level / pitch / decay s of the die itself, mass
-  resin:{t:'Plastic',tc:.15,r:.03,f:7600,d:.0010,m:1,c:'#ffffff'},
-  wood:{t:'Wood',tc:.30,r:.10,f:3300,d:.0022,m:.65,c:'#f2c583'},
-  bone:{t:'Bone',tc:.12,r:.09,f:6100,d:.0018,m:1.1,c:'#fbf0d4'},
-  glass:{t:'Glass',tc:.075,r:.10,f:8300,d:.014,m:1.3,c:'#c4ebf7'},
-  metal:{t:'Metal',tc:.06,r:.13,f:6500,d:.030,m:2.4,c:'#b4bac9'}};
-const TOPS={ // lo lowest resonance Hz, loss internal friction, tilt dB/octave, body level, soft padding ms, e bounce
-  oak:{t:'Solid wood',lo:170,loss:.034,tilt:.4,body:1,soft:0,e:.5,c:'#e0914f'},
-  box:{t:'Hollow box',lo:115,loss:.022,tilt:-1.6,body:1.6,soft:.04,e:.48,c:'#d67a45'},
-  board:{t:'Game board',lo:140,loss:.075,tilt:-1,body:1.1,soft:.14,e:.4,c:'#f3ba4a'},
-  leather:{t:'Leather',lo:130,loss:.085,tilt:-1.8,body:.8,soft:.42,e:.33,c:'#d27a55'},
-  felt:{t:'Felt tray',lo:120,loss:.10,tilt:-2.4,body:.75,soft:.85,e:.26,c:'#35b3a4'},
-  stone:{t:'Stone',lo:620,loss:.012,tilt:1,body:.3,soft:0,e:.6,c:'#b9b3c6'}};
-const rr=(a,b)=>a+Math.random()*(b-a),x2=(v,k)=>Math.pow(2,v/k);
-function makeHit(P,sr,vel,clink){
-  const D=DICE[P.die],T=TOPS[P.top],n=sr*(clink?.09:.26)|0,F=new Float32Array(n),y=new Float32Array(n),shift=x2(P.pitch,12);
-  const soft=clink?0:T.soft,tc=Math.hypot(D.tc,soft)*x2(-P.hard,4.5)*Math.pow(vel,-.2)*(clink?.75:1)/1000;
-  // a cube never lands clean: a corner touches, then an edge or face slaps down within a few ms
-  const taps=[[.0004,1]],ch=Math.max(0,.45+P.rattle*.055);let at=.0004;
-  for(let i=0;i<3;i++)if(Math.random()<ch){at+=rr(.0011,.0052);taps.push([at,rr(.2,.65)*Math.pow(.7,i)])}
-  for(const[t,a]of taps){const w=tc*rr(.85,1.25),L=Math.max(2,Math.ceil(w*sr)),s=t*sr|0;let area=0;const p=[];
-    for(let i=0;i<=L;i++){const v=Math.pow(Math.max(0,Math.sin(Math.PI*i/L)),1.5)*(1+rr(-.18,.18));p.push(v);area+=v}
-    for(let i=0;i<=L&&s+i<n;i++)F[s+i]+=a*p[i]/area}
-  // 1. the jolt: sound pressure follows the change in force
-  const cg=(clink?1.5:.95)*x2(-P.body,8)*Math.min(1.6,.35+.09/(tc*1000));let prev=0;
-  for(let i=0;i<n;i++){y[i]=(F[i]-prev)*cg*.62+F[i]*cg*.22;prev=F[i]}
-  const mode=(f,amp,tau)=>{if(f>sr*.45||f<40)return;const w=6.28318*f/sr,r=Math.exp(-1/(tau*sr)),a1=2*r*Math.cos(w),a2=-r*r,g=amp*Math.sin(w);let u=0,v=0;
-    for(let i=0;i<n;i++){const o=a1*u+a2*v+g*F[i];v=u;u=o;y[i]+=o}};
-  // 2. the surface answering, struck in a different spot each time so the mix of resonances shifts
-  if(!clink){const N=36,loss=T.loss*x2(-P.ring,4),lo=T.lo*shift,hi=9000*Math.sqrt(shift),lv=T.body*x2(P.body,5)*Math.pow(D.m,.25)*.06,rad=1500*shift; // small surfaces hardly radiate their lowest notes
-    for(let k=0;k<N;k++){const f=lo*Math.pow(hi/lo,(k+rr(-.35,.35))/(N-1)),oct=Math.log2(Math.max(1,f/lo));
-      mode(f,lv*Math.pow(10,T.tilt*oct/20)*(.03+f*f/(f*f+rad*rad))*rr(.3,1)*(Math.random()<.5?-1:1),Math.min(.07,1/(Math.PI*f*loss)))}}
-  // 3. the die itself, only really audible for glass and metal
-  const dr=D.r*(clink?1.7:.8)*x2(P.ring,8);for(const[q,a]of[[1,1],[1.37,.7],[1.83,.45]])mode(D.f*shift*q*rr(.96,1.04),dr*a*rr(.5,1)*.55,D.d*x2(P.ring,5)*rr(.8,1.15));
-  // tone: one gentle low-pass, and trim rumble
-  const fc=Math.min(sr*.45,9500*x2(P.bright,4)*(.55+.45*vel)),c=1-Math.exp(-6.28318*fc/sr),hc=1-Math.exp(-6.28318*70/sr);let l=0,h=0;
-  for(let i=0;i<n;i++){l+=c*(y[i]-l);h+=hc*(l-h);y[i]=(l-h)*Math.min(1,(n-i)/(sr*.02))}
-  return y}
-function makeDiceKit(P,sr){const kit={clunk:[],clink:[]};
-  for(const v of[.2,.5,1])for(const k of['clunk','clink']){const set=[];for(let i=0;i<(k==='clunk'?5:3);i++)set.push(makeHit(P,sr,v,k==='clink'));
-    kit[k].push(set)}
-  // level by ear-sized loudness (loudest 12 ms), so louder never just sounds "better" when comparing
-  const loud=a=>{let m=0;const w=sr*.012|0;for(let s=0;s+w<a.length&&s<sr*.05;s+=w>>1){let e=0;for(let i=s;i<s+w;i++)e+=a[i]*a[i];m=Math.max(m,e/w)}return Math.sqrt(m)};
-  for(const k in kit)for(const set of kit[k]){const m=set.reduce((a,s)=>a+loud(s),0)/set.length||1;for(const s of set){let pk=0;for(const v of s)pk=Math.max(pk,Math.abs(v));const g=Math.min((k==='clink'?.1:.15)/m,.95/pk);for(let i=0;i<s.length;i++)s[i]*=g}}
-  return kit}
-/* the hits of one die in a throw: first touch at a, visible second landing at T, and the tumble between and after */
-function tumbleHits(P,T,force,x){const H=[],b=Math.max(.08,TOPS[P.top].e+P.bounce*.045),a=T*.535,hit=(t,v,k='clunk')=>H.push({t,v:Math.min(1,v),k,x});
-  hit(a,force*rr(.85,1));let g=rr(.05,.075)*(.55+b),t=a+g,v=force*rr(.4,.6)*(.5+b);
-  while(t<T*.95&&v>.05){hit(t,v);g*=rr(.72,1.02);t+=Math.max(.018,g);v*=(.42+.5*b)*rr(.8,1.15)}
-  if(Math.random()<.4+P.knock*.06)hit(a+rr(.0,.16),force*rr(.2,.45)*x2(P.knock,8),'clink');
-  hit(T*.985,force*rr(.4,.55)*(.55+.8*b));t=T*.985;g=rr(.045,.065)*(.6+.8*b);v=force*rr(.18,.28)*(.5+b);
-  while(v>.03&&g>.008){t+=g*rr(.88,1.12);hit(t,v);g*=.68+.12*b;v*=.5+.25*b}return H}
-let kit=null,bus=null;
-function makeKit(){if(kit||!ac)return;const sr=ac.sampleRate,raw=makeDiceKit(SOUND,sr);kit={};
-  for(const k in raw)kit[k]=raw[k].map(set=>set.map(a=>{const b=ac.createBuffer(1,a.length,sr);b.getChannelData(0).set(a);return b}));
-  const n=sr*.22|0,ir=ac.createBuffer(2,n,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=.3*((Math.random()*2-1)*Math.exp(-i/(sr*.035))-l);d[i]=i<sr*.005?0:l}}
-  bus=ac.createGain();const cp=ac.createDynamicsCompressor(),cv=ac.createConvolver(),wet=ac.createGain(),out=ac.createGain();
-  cp.threshold.value=-9;cp.ratio.value=4;cp.attack.value=.002;cp.release.value=.07;out.gain.value=.95;cv.buffer=ir;wet.gain.value=.24*x2(SOUND.room,3.5);
-  bus.connect(cp);bus.connect(cv).connect(wet).connect(cp);cp.connect(out).connect(ac.destination)}
-function hitDie(kind,t=0,v=.5,x=0){if(!ac||S.mute)return;makeKit();v=Math.min(1,v);
-  const set=kit[kind][v<.32?0:v<.7?1:2],s=ac.createBufferSource(),g=ac.createGain();
-  s.buffer=set[Math.random()*set.length|0];s.playbackRate.value=rr(.95,1.06);g.gain.value=1.3*Math.pow(v,1.25);
-  let o=s.connect(g);if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-.7,Math.min(.7,x));o=o.connect(p)}
-  o.connect(bus);s.start(ac.currentTime+Math.max(0,t))}
-/* one die's landing; T is the length of its hop in seconds, so the hits line up with what you see */
-const tumble=(i,T,force)=>tumbleHits(SOUND,T,force,(i-2)*.26*(flipped()?-1:1)).forEach(h=>hitDie(h.k,h.t,h.v,h.x));
-const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
-const arp=(a,g=.08)=>a.forEach((f,i)=>tone(f,i*g,.25));
-
-/* ---------- confetti ---------- */
-const cv=$('fx'),cx=cv.getContext('2d');let bits=[],raf=0;
-function burst(n,y=.35){if(calm)return;const w=cv.clientWidth,h=cv.clientHeight;cv.width=w;cv.height=h;
-  for(let i=0;i<n;i++){const a=Math.random()*6.28,v=3+Math.random()*11;bits.push({x:w/2,y:h*y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,s:6+Math.random()*8,r:a,q:Math.random()*.4-.2,c:[...COL,'#fff','#211a33'][Math.random()*10|0],l:90+Math.random()*60})}
-  if(!raf)raf=requestAnimationFrame(tick)}
-function tick(){cx.clearRect(0,0,cv.width,cv.height);bits=bits.filter(b=>b.l-->0&&b.y<cv.height+20);
-  for(const b of bits){b.vy+=.32;b.vx*=.985;b.x+=b.vx;b.y+=b.vy;b.r+=b.q;cx.save();cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-b.s/2,-b.s/3,b.s,b.s*.66);cx.restore()}
-  raf=bits.length?requestAnimationFrame(tick):0}
-const shake=k=>calm||$('tray').animate([0,-1,1,-.7,.7,-.3,0].map(x=>({transform:`translate(${x*k}px,${-x*k*.5}px)`})),{duration:380});
-function pop(t){const e=$('pop');e.textContent=t;e.style.fontSize=t.length>5?'clamp(46px,16vw,88px)':'';e.animate(calm?[{opacity:1},{opacity:1},{opacity:0}]:[{opacity:0,transform:'scale(.2) rotate(-14deg)'},{opacity:1,transform:'scale(1.2) rotate(4deg)',offset:.2},{opacity:1,transform:'scale(1) rotate(-3deg)',offset:.75},{opacity:0,transform:'translateY(-60px)'}],{duration:1050,easing:'ease-out'})}
-
-/* ---------- dice ---------- */
-/* Real rounded dice without a library: one small hidden WebGL canvas ray-marches a rounded cube
-   (so edges and corners have true normals), and each frame is copied into the five dice on the page.
-   Axes follow CSS: x right, y down, z toward the viewer. Nothing is drawn while the dice are at rest. */
-const FS=`precision highp float;uniform mat3 R;uniform float res,held,blank;
-const float r=.34;
-float sd(vec3 p){vec3 q=abs(p)-(1.-r);return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
-float dots(vec2 u,float v,out vec2 c){c=vec2(9.);float s=.47;vec2 a=abs(u);
-  if(v==1.||v==3.||v==5.)c=u;
-  if(v==2.||v==3.){vec2 k=u-vec2(s,-s)*(u.x-u.y>0.?1.:-1.);if(length(k)<length(c))c=k;}
-  if(v>3.5){vec2 k=u-s*vec2(u.x<0.?-1.:1.,u.y<0.?-1.:1.);if(length(k)<length(c))c=k;}
-  if(v==6.){vec2 k=u-vec2(u.x<0.?-s:s,0.);if(length(k)<length(c))c=k;}
-  return v==1.?.24:.17;}
-void main(){vec2 u=(gl_FragCoord.xy/res*2.-1.)*vec2(1.65,-1.65);
-  vec3 o=vec3(0.,0.,9.),d=normalize(vec3(u,-9.));float t=7.2,m=9.,tm=7.2;
-  for(int i=0;i<40;i++){float h=sd((o+d*t)*R);if(h<m){m=h;tm=t;}if(h<.0008||t>11.)break;t+=h;}
-  float px=3.3/res,cov=1.-smoothstep(0.,px*1.4,m);if(cov<=0.){gl_FragColor=vec4(0.);return;}
-  vec3 p=(o+d*tm)*R,n=normalize(sign(p)*max(abs(p)-(1.-r),0.)+1e-5*p),a=abs(p),U,V;float v;
-  if(a.z>a.x&&a.z>a.y){v=p.z>0.?1.:6.;U=vec3(sign(p.z),0.,0.);V=vec3(0.,1.,0.);}
-  else if(a.x>a.y){v=p.x>0.?3.:4.;U=vec3(0.,0.,-sign(p.x));V=vec3(0.,1.,0.);}
-  else{v=p.y<0.?2.:5.;U=vec3(1.,0.,0.);V=vec3(0.,0.,-sign(p.y));}
-  vec2 c;float pr=dots(vec2(dot(p,U),dot(p,V)),v,c),e=min(px*1.1/max(-dot(R*n,d),.12),pr*.8),pip=(1.-smoothstep(pr-e,pr+e,length(c)))*(1.-blank);
-  /* cartoon shading: flat faces, and a crisp band where the edge normals turn away, lighter toward the light */
-  vec3 N=R*n,A=abs(n);float k=dot(N,normalize(vec3(-.35,-.8,.6)));
-  float band=1.-smoothstep(.83,.87,max(A.x,max(A.y,A.z))),lit=smoothstep(.3,.42,k);
-  vec3 F=R*(a.z>a.x&&a.z>a.y?vec3(0.,0.,sign(p.z)):a.x>a.y?vec3(sign(p.x),0.,0.):vec3(0.,sign(p.y),0.));
-  float low=1.-smoothstep(-.25,.15,dot(F,normalize(vec3(-.35,-.8,.6))));
-  vec3 ink=vec3(.13,.1,.2);
-  vec3 face=mix(mix(vec3(1.),vec3(.945,.925,.975),low),mix(ink,vec3(.1,.07,.16),low),held);
-  vec3 edge=mix(mix(vec3(.83,.79,.9),vec3(.925,.905,.955),lit),mix(vec3(.03,.02,.06),vec3(.25,.21,.36),lit),held);
-  vec3 col=mix(mix(face,edge,band),mix(ink,vec3(1.),held),pip);
-  gl_FragColor=vec4(min(col,1.)*cov,cov);}`;
-const gc=document.createElement('canvas');let gl=null,un={};
-function initGL(){try{gl=gc.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true});if(!gl)return;
-  const P=gl.createProgram();for(const[t,c]of[[gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'],[gl.FRAGMENT_SHADER,FS]]){const h=gl.createShader(t);gl.shaderSource(h,c);gl.compileShader(h);gl.attachShader(P,h)}
-  gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(P));gl=null;return}
-  gl.useProgram(P);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);gl.bindAttribLocation(P,0,'a');gl.vertexAttribPointer(gl.getAttribLocation(P,'a'),2,gl.FLOAT,false,0,0);
-  un={};for(const n of['R','res','held','blank'])un[n]=gl.getUniformLocation(P,n)}catch(e){gl=null}}
-gc.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null});
-gc.addEventListener('webglcontextrestored',()=>{initGL();paintAll()});
-$('dice').innerHTML=[0,1,2,3,4].map(i=>`<button class="die" data-i="${i}"><span class="lift"><span class="hop"><canvas class="cube"></canvas></span></span></button>`).join('');
-const dies=[...document.querySelectorAll('.die')],ang=dies.map(()=>[0,0]),now3=dies.map(()=>[0,0]),spins=dies.map(()=>null);
-const TILT=-13,lean=dies.map(()=>0); // dice lean back while they move, and face you squarely at rest
-function paint(i){
-  const c=dies[i].querySelector('canvas'),w=dies[i].offsetWidth;if(!w)return;
-  const z=Math.round(w*1.54*Math.min(devicePixelRatio||1,2.5));if(c.width!==z)c.width=c.height=z;
-  const x=c.getContext('2d'),held=S.phase==='play'&&S.held[i]?1:0,v=S.dice[i];x.clearRect(0,0,z,z);
-  if(!gl){ // no WebGL: a plain flat face
-    const a=z*.18,b=z*.64;x.fillStyle=held?'#211a33':'#fff';x.beginPath();x.roundRect?x.roundRect(a,a,b,b,b*.2):x.rect(a,a,b,b);x.fill();x.fillStyle=held?'#fff':'#211a33';
-    PIP[v].forEach(k=>{x.beginPath();x.arc(a+b*(.24+k%3*.26),a+b*(.24+(k/3|0)*.26),b*.09,0,7);x.fill()});return}
-  if(gc.width!==z)gc.width=gc.height=z;gl.viewport(0,0,z,z);
-  const D=Math.PI/180,[ax,ay]=now3[i],X=(ax)*D,Y=ay*D,T=lean[i]*D,cx=Math.cos(X),sx=Math.sin(X),cy=Math.cos(Y),sy=Math.sin(Y),ct=Math.cos(T),st=Math.sin(T);
-  const m=[[cy,0,sy],[sx*sy,cx,-sx*cy],[-cx*sy,sx,cx*cy]],q=[m[0],m[1].map((n,k)=>ct*n-st*m[2][k]),m[1].map((n,k)=>st*n+ct*m[2][k])];
-  gl.uniformMatrix3fv(un.R,false,[q[0][0],q[1][0],q[2][0],q[0][1],q[1][1],q[2][1],q[0][2],q[1][2],q[2][2]]);
-  gl.uniform1f(un.res,z);gl.uniform1f(un.held,held);gl.uniform1f(un.blank,v?0:1);
-  gl.drawArrays(gl.TRIANGLES,0,3);x.drawImage(gc,0,0)}
-const paintAll=()=>dies.forEach((_,i)=>paint(i));
-let turnRaf=0;function turning(t){turnRaf=0;let more=false;
-  spins.forEach((s,i)=>{if(!s)return;const k=Math.min(1,Math.max(0,(t-s.t)/s.d)),e=1-(1-k)**2.6;now3[i]=[0,1].map(a=>s.a[a]+(s.b[a]-s.a[a])*e);
-    const q=Math.max(0,(k-.6)/.4),z=q*q*(3-2*q);lean[i]=(s.l+(TILT-s.l)*Math.min(1,k*6))*(1-z);paint(i);if(k<1)more=true;else spins[i]=null});
-  if(more)turnRaf=requestAnimationFrame(turning)}
-const sized=new ResizeObserver(paintAll);sized.observe($('dice'));
-function setDie(i,v,spin,vec){const from=now3[i],t=ROT[v];
-  const near=(a,b,n)=>b+360*(Math.round((a-b)/360)+n);
-  const s=()=>(1+(Math.random()*2|0))*(Math.random()<.5?-1:1);
-  // whole turns on both axes, so the die always lands square on its value
-  const to=ang[i]=[near(from[0],t[0],spin?s():0),near(from[1],t[1],spin?s():0)];
-  const hop=dies[i].querySelector('.hop');
-  if(spin&&!calm){const D=560+i*85,at=hop.style.transform||'none',r=()=>Math.random()*30-15;hop.style.transform='';
-    spins[i]={a:from,b:to,l:lean[i],t:performance.now(),d:D+60};if(!turnRaf)turnRaf=requestAnimationFrame(turning);
-    const mid=vec?`translate(${vec[0]+r()*2-(i-2)*18}px,${vec[1]+r()}px) rotate(${r()*3}deg)`:`translate(${r()}px,-74px) rotate(${r()}deg)`;
-    hop.animate([{transform:at},{transform:mid,offset:.35,easing:'ease-in'},{transform:'translateY(0)',offset:.72},{transform:'translateY(-13px)',offset:.85},{transform:'none'}],{duration:D+90,easing:'ease-out'});
-    tumble(i,(D+90)/1000,vec?Math.min(1,.62+Math.hypot(...vec)/300):.75)}
-  else{spins[i]=null;now3[i]=to;lean[i]=0;paint(i)}
-  hop.style.transform='';dies[i].classList.toggle('blank',!v)}
-function rnd(){const a=new Uint8Array(1);do crypto.getRandomValues(a);while(a[0]>251);return a[0]%6+1}
-
-/* ---------- drawing ---------- */
-const mini=v=>`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#211a33"/>${PIP[v].map(k=>`<circle cx="${6.5+k%3*5.5}" cy="${6.5+(k/3|0)*5.5}" r="2.2" fill="#fff"/>`).join('')}</svg>`;
-const me=()=>S.players[S.turn],ready=()=>S.rolls>0&&S.dice.every(x=>x);
-function draw(){
-  const g=S.phase,play=g==='play',p=me();
-  app.className=g+(S.throw?' fling':'');$('bar').hidden=!play;$('act').hidden=!play;$('cardP').hidden=!play;$('setP').hidden=g!=='setup';$('overP').hidden=g!=='over';
-  document.body.style.setProperty('--p',COL[g==='setup'?0:g==='over'?winners()[0].c:p.c]);
-  $('snd').innerHTML=`<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18V6L7.500 9.500z"/>${S.mute?'<path d="M16 10l5 5M21 10l-5 5"/>':'<path d="M15.500 9.500q2 2.500 0 5M18.500 7q4 5 0 10"/>'}</svg>`;
-  $('snd').setAttribute('aria-pressed',!S.mute);
-  for(const[k,v]of[['flipS','flip'],['flipM','flip'],['realS','real'],['throwS','throw']])$(k).setAttribute('aria-checked',S[v]);
-  dies.forEach((d,i)=>{d.classList.toggle('held',play&&!!S.held[i]);d.setAttribute('aria-label',`Die ${i+1}: ${S.dice[i]||'blank'}${S.held[i]?', held':''}`)});paintAll();
-  if(g==='setup'){$('who').textContent='Clatter';drawSetup()}
-  if(g==='over'){const w=winners();$('who').textContent=S.players.length<2?`${total(p)} points!`:w.length>1?"It's a tie!":name(w[0])+' wins!';drawOver()}
-  if(!play)return;
-  $('who').textContent=S.players.length<2?name(p):name(p)+"'s turn";
-  $('chips').innerHTML=S.players.map((q,i)=>`<button class="${i===S.turn?'on':''}" aria-label="Score sheet, ${esc(name(q))} ${total(q)}">${q.pid&&facePic(q.pid)?av(q.n,q.c,facePic(q.pid),32):''}<div><span>${esc(name(q))}</span><b>${total(q)}</b></div></button>`).join('');
-  const on=$('chips').children[S.turn];$('chips').scrollLeft=on.offsetLeft-$('chips').offsetLeft-60;
-  const canUndo=S.undo&&S.rolls===0&&!busy,left=3-S.rolls;
-  $('hint').innerHTML=canUndo?'<button id="undo" style="text-decoration:underline;padding:10px 20px;margin:-10px 0">Undo last score</button>':S.real?(ready()?'Pick a box to score, or tap a die to change it':'Tap in the dice you rolled'):busy?'':S.rolls===0?S.throw?'Three throws a turn':'Three rolls. Make them count.':left?'Tap dice to hold them, or pick a box':'Pick a box to score';
-  $('roll').hidden=S.real||S.throw;$('tip').hidden=!S.throw;$('tip').textContent=busy?'':!left?'No throws left':S.rolls&&S.held.every(x=>x)?'All five held':S.rolls?`Throw again (${left} left)`:'Hold the dice, drag and let go';$('pad').hidden=!S.real;
-  $('roll').textContent=S.rolls===0?'Roll':left?`Roll again (${left} left)`:'No rolls left';
-  $('roll').disabled=busy||!left||(S.rolls>0&&S.held.every(x=>x));
-  drawCard(p)}
-function drawCard(p){
-  const live=ready()&&!busy,val=CAT.map((_,i)=>live&&open(i,S.dice,p.sc)?pts(i,S.dice,p.sc):null),best=Math.max(...val.map(v=>v??0));
-  const row=i=>{const d=p.sc[i]!=null,v=d?p.sc[i]:val[i];
-    return`<button class="row ${d?'done':v>0?'can':v===0?'zero':''} ${!d&&v&&v===best?'best':''} ${i===just?'just':''}" data-c="${i}" ${d||v==null?'disabled':''}>${i<6?mini(i+1):''}<span>${CAT[i]}</span><b>${v??''}</b></button>`};
-  const u=upper(p);
-  $('card').innerHTML=[0,1,2,3,4,5].map(row).join('')+`<div class="row bonus"><div><span>${u>=63?'Bonus +35':'Bonus at 63'}</span><b style="font-size:16px">${u}</b></div><div class="track"><i style="width:${Math.min(100,u/63*100)}%"></i></div></div>`+[6,7,8,9,10,11,12].map(row).join('')}
-function drawSetup(){
-  $('pls').innerHTML=S.players.map((p,i)=>`<div class="pl"><button class="dot" data-col="${i}" style="background:${COL[p.c]}" aria-label="Change colour">${p.pid&&facePic(p.pid)?av(p.n,p.c,facePic(p.pid),40):''}</button><input id="pn${i}" data-n="${i}" maxlength="14" autocomplete="off" aria-label="Name of player ${i+1}" placeholder="Player ${i+1}" value="${esc(p.n)}">${S.flip?`<button class="ic" data-side="${i}" aria-label="Sits on the ${p.side?'far':'near'} side"><svg viewBox="0 0 24 24"><path d="${p.side?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}"/></svg></button>`:''}${S.players.length>1?`<button class="ic" data-del="${i}" aria-label="Remove player ${i+1}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:''}</div>`).join('');
-  $('add').hidden=S.players.length>7;
-  const out=S.players.length>7&&S.players.every(p=>p.n.trim())?[]:people.filter(q=>!S.players.some(p=>p.pid===q.id||same(p.n,q.n))).sort((a,b)=>stats(b.id).t-stats(a.id).t);
-  $('saved').innerHTML=out.length?'<div>'+out.map(q=>`<button data-id="${q.id}" aria-label="Add ${esc(q.n)}">${av(q.n,q.c,facePic(q.id),34)}${esc(q.n)}</button>`).join('')+'</div>':people.length?'':'<p>Fill in names to save scores to the leaderboard</p>'}
-const winners=()=>{const m=Math.max(...S.players.map(total));return S.players.filter(p=>total(p)===m)};
-function drawOver(){const r=[...S.players].sort((a,b)=>total(b)-total(a)),m=Math.max(1,total(r[0]));
-  drawWin();$('ranks').innerHTML=r.map(p=>`<div class="rank"><i style="width:${total(p)/m*100}%;background:${COL[p.c]}"></i><div><span>${esc(name(p))}</span>${p.wins?`<small>${p.wins} ${p.wins>1?'wins':'win'}</small>`:''}<b>${total(p)}</b></div></div>`).join('')}
-function drawSheet(){const cell=v=>`<td>${v??''}</td>`,P=S.players,line=(t,f)=>`<tr><td>${t}</td>${P.map(p=>cell(f(p))).join('')}</tr>`;
-  $('tab').innerHTML=`<thead><tr><th></th>${P.map(p=>`<th style="background:${COL[p.c]}">${esc(name(p))}</th>`).join('')}</tr></thead><tbody>${CAT.map((c,i)=>line(c,p=>p.sc[i])+(i===5?line('Bonus',p=>upper(p)>=63?35:upper(p)+'/63'):'')).join('')}${line('Extra Clatters',p=>p.extra?p.extra*100:'')}${line('Total',total)}</tbody>`}
-
-/* ---------- leaderboard: saved players and results in localStorage, selfies in IndexedDB, all on this device ---------- */
-const load=(k)=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[]}catch(e){return[]}};
-let people=load('clatter-people'),results=load('clatter-results'); // person {id,n,c}; result {g game,p person,s score,x clatters,w won,o players,t time,k photo}
-const keep=()=>{try{localStorage.setItem('clatter-people',JSON.stringify(people));localStorage.setItem('clatter-results',JSON.stringify(results));return true}catch(e){return false}};
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const pics=new Map();let db=null;
-const store=m=>db&&db.transaction('photos',m).objectStore('photos');
-function openPics(){try{const q=indexedDB.open('clatter',1);q.onupgradeneeded=()=>q.result.createObjectStore('photos');
-  q.onsuccess=()=>{db=q.result;const c=store('readonly').openCursor();c.onsuccess=()=>{const k=c.result;if(k){if(!pics.has(k.key))pics.set(k.key,k.value);k.continue()}else{draw();if(!$('board').hidden)drawBoard()}}}}catch(e){}}
-const putPic=(k,d)=>{pics.set(k,d);try{const q=store('readwrite');q&&q.put(d,k)}catch(e){}};
-const sweep=()=>{const used=new Set(results.map(x=>x.k));for(const k of[...pics.keys()])if(!used.has(k)){pics.delete(k);try{const q=store('readwrite');q&&q.delete(k)}catch(e){}}};
-const who=id=>people.find(q=>q.id===id);
-const facePic=id=>{let b=null;for(const x of results)if(x.p===id&&pics.has(x.k)&&(!b||x.t>b.t))b=x;return b?pics.get(b.k):''};
-const av=(n,c,pic,w)=>`<span class="av" style="--w:${w}px;--c:${COL[c]}">${pic?`<img src="${pic}" alt="">`:esc([...n.trim()][0]||'?').toUpperCase()}</span>`;
-const same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
-/* tie a seat at the table to a saved player: same name (any capitals) is the same person */
-function link(p){if(!p.n.trim()){p.pid=null;return}
-  const taken=id=>S.players.some(q=>q!==p&&q.pid===id);let q=who(p.pid);if(q&&same(q.n,p.n)&&!taken(q.id)){q.c=p.c;return}
-  const base=p.n.trim();let n=base,i=2;while((q=people.find(z=>same(z.n,n)))&&taken(q.id))n=base.slice(0,12)+' '+i++;
-  if(!q)people.push(q={id:uid(),n,c:p.c});q.c=p.c;p.n=q.n;p.pid=q.id}
-function record(){S.gid=S.gid||uid();const W=winners(),old=results.filter(x=>x.g===S.gid),t=old[0]?old[0].t:Date.now(),k=(old.find(x=>x.k)||{}).k;
-  results=results.filter(x=>x.g!==S.gid);
-  S.players.forEach(p=>{link(p);if(p.pid)results.push({g:S.gid,p:p.pid,s:total(p),x:(p.sc[11]===50?1:0)+p.extra,w:S.players.length>1&&W.includes(p)?1:0,o:S.players.length,t,...(k&&W.includes(p)?{k}:{})})});keep()}
-function unrecord(g){if(!g||!results.some(x=>x.g===g))return;results=results.filter(x=>x.g!==g);keep();sweep()}
-function drawWin(){const W=winners(),w=W[0],named=W.filter(p=>p.pid),row=results.find(x=>x.g===S.gid&&x.k&&pics.has(x.k)),others=results.filter(x=>x.g!==S.gid).map(x=>x.s),top=others.length&&total(w)>Math.max(...others);
-  $('win').innerHTML=av(name(w),w.c,row?pics.get(row.k):'',92)+`<div>${named.length?`<span>${top?'New high score!':W.length>1?'Winners, squeeze in!':'Saved to the leaderboard'}</span><button class="big" id="selfie">${row?'Retake selfie':'Take a selfie'}</button>`:`<label for="wn">Name the winner to save this score</label><div class="f"><input id="wn" maxlength="14" autocomplete="off" placeholder="Name"><button class="big" id="wnB">Save</button></div>`}</div>`}
-function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);no()};
-  im.onload=()=>{const a=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=400;c.getContext('2d').drawImage(im,(im.naturalWidth-a)/2,(im.naturalHeight-a)/2,a,a,0,0,400,400);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};im.src=u})}
-$('win').onclick=e=>{if(e.target.id==='selfie'){$('cam').value='';$('cam').click()}
-  if(e.target.id==='wnB'){const v=$('wn').value.trim();if(!v){$('wn').focus();return}winners()[0].n=v;record();save();draw();burst(60)}};
-$('win').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='wn')$('wnB').click()};
-$('cam').onchange=async()=>{const f=$('cam').files[0],g=S.gid;if(!f)return;try{const d=await shrink(f),k=uid(),ids=winners().map(p=>p.pid);putPic(k,d);
-  results.forEach(x=>{if(x.g===g&&ids.includes(x.p))x.k=k});keep();sweep();draw();burst(120);arp([523,659,784,1047])}catch(e){$('win').querySelector('span:not(.av)').textContent="That photo didn't load, try another"}};
-const best=()=>[...results].sort((a,b)=>b.s-a.s||a.t-b.t);
-const day=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
-const stats=id=>{const R=results.filter(x=>x.p===id),n=R.length;return{n,w:R.filter(x=>x.w).length,b:n?Math.max(...R.map(x=>x.s)):0,a:n?Math.round(sum(R.map(x=>x.s))/n):0,x:sum(R.map(x=>x.x)),t:n?Math.max(...R.map(x=>x.t)):0}};
-let bv={tab:0},armed='';
-const framed=(()=>{try{return self!==top}catch(e){return true}})();
-const BACK='<button class="ic" data-b="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>',X='<button class="ic" data-b="close" aria-label="Close"><svg viewBox="0 0 24 24" style="pointer-events:none"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-const sureB=(k,t)=>`<button class="big alt" data-b="${k}">${armed===k?'Tap again to delete for good':t}</button>`;
-function drawBoard(){let h='';
-  const x=bv.r&&results.find(z=>z.g===bv.r[0]&&z.p===bv.r[1]),q=x?who(x.p):bv.p&&who(bv.p);
-  if(x&&q){const pic=pics.get(x.k);
-    h=`<div class="hd">${BACK}<h2>${esc(q.n)}</h2>${X}</div>${pic?`<img class="pic" style="--c:${COL[q.c]}" src="${pic}" alt="Winner selfie of ${esc(q.n)}">`:''}<div class="st"><div><b>${x.s}</b>points</div><div><b>${x.w?'Won':x.o>1?'Lost':'Solo'}</b>${x.o} ${x.o>1?'players':'player'}</div><div><b>${x.x}</b>${x.x===1?'Clatter':'Clatters'}</div></div><p class="note" style="text-align:center">${day(x.t)}</p>${pic?sureB('dpic','Delete selfie'):''}${sureB('dres','Delete this score')}`}
-  else if(q){const t=stats(q.id);
-    h=`<div class="hd">${BACK}<h2>${esc(q.n)}</h2>${X}</div><div style="justify-self:center">${av(q.n,q.c,facePic(q.id),132)}</div><div class="st"><div><b>${t.w}</b>${t.w===1?'win':'wins'}</div><div><b>${t.n}</b>${t.n===1?'game':'games'}</div><div><b>${t.x}</b>${t.x===1?'Clatter':'Clatters'}</div><div><b>${t.b}</b>best</div><div><b>${t.a}</b>average</div><div><b>${t.n?Math.round(t.w/t.n*100):0}%</b>won</div></div><div class="f"><input id="rn" maxlength="14" autocomplete="off" aria-label="Player name" value="${esc(q.n)}" style="background:var(--soft)"><button class="big" data-b="ren">Rename</button></div><p class="note" id="rnMsg" role="status"></p>${sureB('dper','Delete player and scores')}`}
-  else{const B=best(),L=B.slice(0,50);
-    h=`<div class="hd"><h2>Leaderboard</h2>${X}</div><div class="tabs"><button data-b="t0" aria-pressed="${!bv.tab}">Top scores</button><button data-b="t1" aria-pressed="${!!bv.tab}">Players</button></div>`;
-    if(!bv.tab){if(!B.length)h+='<p class="note">No scores yet. Finish a game with names filled in and they\'ll show up here, selfie and all.</p>';
-      else{const f=B[0],p=who(f.p);h+=`<button class="top" style="background:${COL[p.c]}" data-g="${f.g}" data-p="${f.p}">${av(p.n,p.c,pics.get(f.k)||facePic(p.id),104)}<span><b>${f.s}</b>${esc(p.n)}<small>${day(f.t)}</small></span></button><div class="lb">`+L.slice(1).map((z,i)=>{const p=who(z.p);return`<button data-g="${z.g}" data-p="${z.p}"><em>${i+2}</em>${av(p.n,p.c,pics.get(z.k)||facePic(p.id),44)}<span>${esc(p.n)}<small>${day(z.t)}${z.w?', won':''}</small></span><b>${z.s}</b></button>`}).join('')+'</div>'}}
-    else h+=people.length?'<div class="lb">'+people.map(p=>[p,stats(p.id)]).sort((a,b)=>b[1].w-a[1].w||b[1].b-a[1].b).map(([p,t],i)=>`<button data-p="${p.id}"><em>${i+1}</em>${av(p.n,p.c,facePic(p.id),44)}<span>${esc(p.n)}<small>${t.n} ${t.n===1?'game':'games'}, best ${t.b}, ${t.x} ${t.x===1?'Clatter':'Clatters'}</small></span><b>${t.w}<small style="font-family:Nunito,sans-serif">${t.w===1?'win':'wins'}</small></b></button>`).join('')+'</div>':'<p class="note">No saved players yet. Type names when you set up a game and they\'ll be remembered.</p>';
-    h+=`<p class="note" id="bMsg" role="status">${bv.msg||'Scores and selfies stay on this phone.'}</p>`+(framed?'':`<div class="f">${results.length?'<button class="big alt" style="flex:1" data-b="save">Back up</button>':''}<button class="big alt" style="flex:1" data-b="load">Restore</button></div>`)}
-  $('bIn').innerHTML=h}
-const openBoard=()=>{bv={tab:0};armed='';$('menu').hidden=true;$('board').hidden=false;drawBoard();$('bIn').scrollTop=0};
-$('cupB').onclick=$('cupO').onclick=$('cupM').onclick=openBoard;
-$('board').onclick=e=>{if(e.target===$('board')){$('board').hidden=true;return}const b=e.target.closest('button');if(!b)return;const a=b.dataset.b,arm=()=>armed===a||(armed=a,drawBoard(),false);
-  if(!a){bv={tab:bv.tab,from:bv,...(b.dataset.g?{r:[b.dataset.g,b.dataset.p]}:{p:b.dataset.p})};armed='';drawBoard();$('bIn').scrollTop=0;return}
-  if(a==='close'){$('board').hidden=true;return}
-  if(a==='back')bv={tab:bv.tab};
-  if(a==='t0'||a==='t1')bv={tab:+a[1]};
-  if(a==='save'){saveBackup();return}if(a==='load'){$('resF').value='';$('resF').click();return}
-  if(a==='ren'){const v=$('rn').value.trim(),q=who(bv.p);if(!v||v===q.n)return;if(people.some(z=>z!==q&&same(z.n,v))){$('rnMsg').textContent='Someone already has that name.';return}
-    S.players.forEach(p=>{if(p.pid===q.id)p.n=v});q.n=v;keep();save();draw();drawBoard();$('rnMsg').textContent='Renamed.';return}
-  if(a[0]==='d'){if(!arm())return;
-    if(a==='dpic'){const k=results.find(z=>z.g===bv.r[0]&&z.p===bv.r[1]).k;results.forEach(z=>{if(z.k===k)delete z.k})}
-    if(a==='dres'){results=results.filter(z=>!(z.g===bv.r[0]&&z.p===bv.r[1]));bv={tab:bv.tab}}
-    if(a==='dper'){const id=bv.p;results=results.filter(z=>z.p!==id);people=people.filter(z=>z.id!==id);S.players.forEach(p=>{if(p.pid===id)p.pid=null});bv={tab:1};save()}
-    keep();sweep();draw()}
-  armed='';drawBoard()};
-function saveBackup(){const u=URL.createObjectURL(new Blob([JSON.stringify({app:'clatter',v:1,people,results,photos:Object.fromEntries(pics)})],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='clatter-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2e4)}
-/* a backup is merged in, never trusted as is: ids, numbers and pictures are checked first */
-$('resF').onchange=async()=>{const f=$('resF').files[0];if(!f)return;try{const d=JSON.parse(await f.text()),id=v=>typeof v==='string'&&/^[a-z0-9]{4,24}$/.test(v),num=v=>Math.max(0,Math.min(1e13,Math.round(+v)||0));if(d.app!=='clatter')throw 0;
-    const map={};for(const p of d.people){if(!id(p.id)||typeof p.n!=='string'||!p.n.trim())continue;const n=p.n.trim().slice(0,14),q=who(p.id)||people.find(z=>same(z.n,n));if(q)map[p.id]=q.id;else{people.push({id:p.id,n,c:num(p.c)%8});map[p.id]=p.id}}
-    let add=0;for(const x of d.results){const p=map[x.p];if(!p||!id(x.g)||results.some(z=>z.g===x.g&&z.p===p))continue;const pic=id(x.k)&&d.photos&&d.photos[x.k],ok=typeof pic==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(pic);
-      if(ok&&!pics.has(x.k))putPic(x.k,pic);results.push({g:x.g,p,s:num(x.s),x:num(x.x),w:x.w?1:0,o:num(x.o)||1,t:num(x.t),...(ok?{k:x.k}:{})});add++}
-    keep();draw();bv={tab:bv.tab,msg:`Restored ${add} ${add===1?'score':'scores'}.`}}catch(e){bv={tab:bv.tab,msg:"That file isn't a Clatter backup."}}drawBoard()};
-
-/* ---------- flow ---------- */
-function save(){saved=JSON.stringify(S);try{localStorage.setItem(KEY,saved)}catch(e){}}
-function face(anim=true){ // spin the whole table toward the player whose turn it is
-  const want=S.phase==='play'&&S.flip&&me().side?180:0;if(((rot%360)+360)%360===want)return;
-  const a=rot;rot+=180;app.style.transform=`rotate(${rot}deg)`;document.documentElement.dataset.flipped=rot%360?1:'';
-  if(anim&&!calm){app.animate([{transform:`rotate(${a}deg)`},{transform:`rotate(${a+90}deg) scale(.55)`},{transform:`rotate(${rot}deg)`}],{duration:750,easing:'cubic-bezier(.5,0,.2,1)'});tone(260,0,.5,'sine',.15,720)}}
-const canRoll=()=>S.phase==='play'&&!S.real&&!busy&&S.rolls<3&&!(S.rolls&&S.held.every(x=>x));
-function roll(vec){
-  if(!canRoll())return;
-  wake();busy=true;just=-1;S.undo=null;S.rolls++;
-  S.dice=S.dice.map((v,i)=>S.held[i]?v:rnd());save();
-  for(let i=0;i<4;i++)hitDie('clink',i*.028+Math.random()*.02,.12+Math.random()*.14,Math.random()*.4-.2);buzz(30);
-  dies.forEach((_,i)=>S.held[i]||setDie(i,S.dice[i],true,vec));draw();
-  clearTimeout(timer);timer=setTimeout(()=>{busy=false;draw();landed()},calm?60:1000)}
-function landed(){const d=S.dice,c=cnt(d);shake(4);buzz(15);
-  if(five(d)){pop('Clatter!');burst(170);shake(16);buzz([60,40,60,40,160]);arp([523,659,784,1047,1319,1568])}
-  else if(run(d,5)){pop('Straight!');burst(60);arp([523,587,659,784,1047])}
-  else if(Math.max(...c)===4){burst(35);arp([523,659,784])}
-  else if(c.includes(3)&&c.includes(2)){burst(25);arp([440,554,659])}}
-/* a zero is only worth asking about when some other box would still pay */
-let zeroBox=-1;
-function askZero(i){const p=me(),alt=CAT.map((c,k)=>[c,open(k,S.dice,p.sc)?pts(k,S.dice,p.sc):0]).sort((a,b)=>b[1]-a[1])[0];if(!alt[1])return false;
-  zeroBox=i;$('zT').textContent=`Score 0 for ${CAT[i]}?`;$('zP').textContent=`You could still get ${alt[1]} for ${alt[0]}.`+(!S.real&&S.rolls<3?` Or ${S.throw?'throw':'roll'} again, you have ${3-S.rolls} left.`:'');$('zYes').textContent='Take the 0';$('zero').hidden=false;buzz(20);return true}
-function score(i,sure){const p=me();if(busy||!ready()||!open(i,S.dice,p.sc))return;
-  if(!sure&&!pts(i,S.dice,p.sc)&&!(five(S.dice)&&p.sc[11]===50)&&askZero(i))return;
-  wake();const before={...S,undo:null};const undo=JSON.stringify(before),had=upper(p)>=63;
-  let v=pts(i,S.dice,p.sc);const bonus=five(S.dice)&&p.sc[11]===50;
-  p.sc[i]=v;if(bonus){p.extra++;v+=100}if(!had&&upper(p)>=63)v+=35;
-  just=i;busy=true;draw();just=-1;
-  pop(v?'+'+v:'0');buzz(v?25:[90]);
-  if(v){burst(Math.min(130,8+v*1.6));arp([392,494,587,784,988].slice(0,v>=40?5:v>=25?4:v>=12?3:2),.07)}else{tone(220,0,.4,'sawtooth',.1,90)}
-  clearTimeout(timer);timer=setTimeout(()=>{S.undo=undo;next()},calm?700:1150)}
-function next(){busy=false;S.rolls=0;S.held=[0,0,0,0,0];
-  if(S.players.every(p=>p.sc.every(x=>x!=null))){S.phase='over';winners().forEach(p=>p.wins++);record();
-    burst(220);timer=setTimeout(()=>burst(160,.2),700);arp([523,659,784,1047,784,1047,1319],.12);buzz([80,50,80,50,200])}
-  else S.turn=(S.turn+1)%S.players.length;
-  if(S.real&&S.phase==='play'){S.dice=[0,0,0,0,0];S.dice.forEach((v,i)=>setDie(i,v))}
-  save();draw();face()}
-function deal(){S.players.forEach(p=>{if(!who(p.pid))p.pid=null});S.players.forEach(link);keep();S.gid=uid();S.players.forEach(p=>{p.sc=Array(13).fill(null);p.extra=0});S.phase='play';S.turn=S.first%S.players.length;S.first=S.turn+1;S.rolls=0;S.held=[0,0,0,0,0];S.undo=null;busy=false;clearTimeout(timer);
-  if(S.real){S.dice=[0,0,0,0,0];S.dice.forEach((v,i)=>setDie(i,v))}
-  save();draw();face();arp([392,523,659])}
-function undo(){if(!S.undo||busy)return;clearTimeout(timer);const was={flip:S.flip,mute:S.mute},P=S.players;if(S.phase==='over')unrecord(S.gid);S={...JSON.parse(S.undo),...was};S.players.forEach((p,i)=>{p.n=P[i].n;p.pid=P[i].pid});S.dice.forEach((v,i)=>setDie(i,v));save();draw();face();tone(500,0,.2,'sine',.2,250)}
-function lobby(){clearTimeout(timer);busy=false;S.phase='setup';S.undo=null;S.first=0;S.held=[0,0,0,0,0];if(S.dice.includes(0))S.dice=[5,2,6,3,4];S.dice.forEach((v,i)=>setDie(i,v));save();draw();face()}
-
-/* ---------- version: the build fills this in; tapping it asks the live site for the newest one ---------- */
-const VERSION={n:9,d:'31 Dec 2026, 15:06'};
-const vers=[...document.querySelectorAll('.ver')],verText=t=>vers.forEach(b=>b.textContent=t),verName=v=>`Version ${v.n}, ${v.d}`;
-let newer=false;verText(verName(VERSION));
-vers.forEach(b=>b.onclick=async()=>{if(newer){save();location.reload();return}if(framed)return;verText('Checking...');
-  try{const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const v=await r.json();newer=+v.n>VERSION.n;
-    verText(newer?`Version ${+v.n} is out, tap to update`:verName(VERSION)+' (latest)')}catch(e){verText(verName(VERSION)+" (couldn't check)")}});
-
-/* ---------- input ---------- */
-let sy=0,swiped=false,grab=null;const flipped=()=>((rot%360)+360)%360===180;
-const tray=$('tray');
-/* Hand throwing: press the dice, they gather under the finger and rattle; letting go after a real drag throws them that way */
-const free=()=>dies.map((_,i)=>i).filter(i=>S.phase!=='play'||!S.rolls||!S.held[i]);
-function gather(e){const g=grab;g.on=true;swiped=true;clearTimeout(g.t);wake();buzz(12);free().forEach((_,n)=>hitDie('clink',.02+n*.035+Math.random()*.02,.1+n*.03,(n-2)*.15));
-  g.home=dies.map(d=>{const r=d.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]});free().forEach(i=>{lean[i]=TILT;paint(i)});carry(0)}
-function carry(step){const g=grab,k=flipped()?-1:1,w=dies[0].offsetWidth;
-  free().forEach((i,n)=>{const a=n*1.257+g.dist*.012,R=w*.62,j=calm?0:Math.min(9,step*.6),q=()=>(Math.random()*2-1)*j;
-    dies[i].querySelector('.hop').style.transform=`translate(${(g.x-g.home[i][0])*k+Math.cos(a)*R+q()}px,${(g.y-g.home[i][1])*k+Math.sin(a)*R*.8-w*.3+q()}px) rotate(${q()*4+Math.sin(g.dist*.03+n)*18}deg)`})}
-function settle(){dies.forEach((d,i)=>{lean[i]=0;paint(i);const h=d.querySelector('.hop'),f=h.style.transform;h.style.transform='';if(f&&!calm)h.animate([{transform:f},{transform:'none'}],{duration:220,easing:'ease-out'})})}
-tray.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;swiped=false;
-  if(!S.throw){sy=e.clientY;return}
-  if(S.phase==='play'?!canRoll():S.phase!=='setup')return;
-  grab={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,dist:0,snd:0,log:[],on:false};
-  grab.t=setTimeout(()=>grab&&!grab.on&&gather(),220)});
-addEventListener('pointermove',e=>{const g=grab;if(!g||e.pointerId!==g.id)return;
-  const step=Math.hypot(e.clientX-g.x,e.clientY-g.y);g.x=e.clientX;g.y=e.clientY;
-  if(!g.on){if(Math.hypot(g.x-g.x0,g.y-g.y0)<10)return;gather()}
-  g.dist+=step;g.snd+=step;g.log.push([performance.now(),g.x,g.y]);if(g.log.length>8)g.log.shift();
-  // in the hand: steady soft clinks, and a louder "ca-clink" each time the shake turns around
-  const dir=Math.sign(e.movementX||0),turned=dir&&g.dir&&dir!==g.dir;if(dir)g.dir=dir;
-  if(turned||g.snd>46){g.snd=0;const v=Math.min(.6,.1+step*.018)*(turned?1:.55),x=Math.random()*.5-.25;
-    hitDie('clink',0,v,x);hitDie(turned?'clunk':'clink',.018+Math.random()*.025,v*.55,-x);if(turned)hitDie('clink',.055+Math.random()*.03,v*.4,x);buzz(6)}
-  carry(step)});
-function drop(e,cancel){const g=grab;if(!g||e.pointerId!==g.id)return;grab=null;clearTimeout(g.t);if(!g.on)return;
-  setTimeout(()=>swiped=false,60);
-  if(cancel||g.dist<60){settle();return}
-  const k=flipped()?-1:1,now=performance.now(),l=g.log.find(p=>now-p[0]<120)||[now-1,g.x,g.y],dt=Math.max(16,now-l[0]);
-  let vx=(g.x-l[1])/dt*k,vy=(g.y-l[2])/dt*k;const sp=Math.hypot(vx,vy);
-  if(sp<.25){vx=0;vy=-.5}
-  const m=Math.min(1,1.6/Math.max(sp,.01)),W=tray.clientWidth*.24,vec=[Math.max(-W,Math.min(W,vx*m*80)),Math.max(-120,Math.min(70,vy*m*90))];
-  if(S.phase==='setup'){S.dice=S.dice.map(rnd);S.dice.forEach((v,i)=>setDie(i,v,true,vec));save()}else roll(vec)}
-addEventListener('pointerup',e=>{if(grab){drop(e);return}if(!sy)return;const d=(sy-e.clientY)*(flipped()?-1:1);sy=0;if(d>45){swiped=true;setTimeout(()=>swiped=false,60);roll()}});
-addEventListener('pointercancel',e=>{sy=0;drop(e,true)});
-$('dice').onclick=e=>{const b=e.target.closest('.die');if(!b||swiped)return;const i=+b.dataset.i;wake();
-  if(S.phase!=='play'){S.dice[i]=rnd();setDie(i,S.dice[i],true);return}
-  if(busy)return;
-  if(S.real){S.dice[i]=0;setDie(i,0)}else{if(!S.rolls)return;S.held[i]=S.held[i]?0:1;tone(S.held[i]?620:420,0,.09,'square',.07)}
-  buzz(10);save();draw()};
-$('pad').innerHTML=[1,2,3,4,5,6].map(v=>`<button data-v="${v}">${v}</button>`).join('');
-$('pad').onclick=e=>{const v=+e.target.dataset.v,i=S.dice.indexOf(0);if(!v||i<0||busy)return;wake();S.undo=null;S.rolls=1;S.dice[i]=v;setDie(i,v);hitDie('clunk',0,.5);buzz(10);save();draw();if(ready())landed()};
-$('card').onclick=e=>{const b=e.target.closest('[data-c]');if(b)score(+b.dataset.c)};
-$('roll').onclick=()=>roll();
-$('zNo').onclick=()=>$('zero').hidden=true;$('zYes').onclick=()=>{$('zero').hidden=true;score(zeroBox,true)};$('zero').onclick=e=>{if(e.target===$('zero'))$('zero').hidden=true};
-$('hint').onclick=e=>{if(e.target.id==='undo')undo()};
-$('undoO').onclick=undo;$('again').onclick=()=>{wake();bits=[];deal()};$('newO').onclick=lobby;
-$('snd').onclick=()=>{S.mute=!S.mute;wake();tone(660);save();draw()};
-$('chips').onclick=$('sheetB').onclick=()=>{drawSheet();$('menu').hidden=true;$('sheet').hidden=false};
-let sure=false;const calmQuit=()=>{sure=false;$('quit').textContent='End game'};
-$('menuB').onclick=()=>{calmQuit();$('menu').hidden=false};
-for(const o of[$('menu'),$('sheet')])o.onclick=e=>{if(e.target===o||'x'in e.target.dataset)o.hidden=true};
-$('quit').onclick=()=>{if(!sure){sure=true;$('quit').textContent='Tap again to end it for everyone';return}$('menu').hidden=true;lobby()};
-for(const k of['flipS','flipM'])$(k).onclick=()=>{S.flip=!S.flip;save();draw();face()};
-$('throwS').onclick=()=>{S.throw=!S.throw;if(S.throw)S.real=false;save();draw()};
-$('realS').onclick=()=>{S.real=!S.real;if(S.real)S.throw=false;save();draw()};
-$('pls').addEventListener('input',e=>{const p=S.players[+e.target.dataset.n];p.n=e.target.value;p.pid=null;p.wins=0;save()});
-$('saved').onclick=e=>{const b=e.target.closest('button'),q=b&&who(b.dataset.id);if(!q)return;let p=S.players.find(z=>!z.n.trim());if(!p){$('add').click();p=S.players[S.players.length-1]}
-  p.n=q.n;p.pid=q.id;if(!S.players.some(z=>z!==p&&z.c===q.c))p.c=q.c;save();draw()};
-$('pls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{col,side,del}=b.dataset;
-  if(side)S.players[side].side^=1;
-  if(del)S.players.splice(+del,1);
-  if(col){const p=S.players[col];do p.c=(p.c+1)%8;while(S.players.length<8&&S.players.some(q=>q!==p&&q.c===p.c))}
-  save();draw()};
-$('add').onclick=()=>{const c=COL.findIndex((_,i)=>!S.players.some(p=>p.c===i));S.players.push({n:'',c:Math.max(0,c),side:S.players[S.players.length-1].side^1,wins:0});save();draw();$('setP').scrollTop=1e4};
-$('start').onclick=()=>{wake();deal()};
-
-function start(d){initGL();openPics();try{const s=d&&d.S||localStorage.getItem(KEY);if(s)S={...S,...JSON.parse(s)}}catch(e){}
-  S.dice.forEach((v,i)=>setDie(i,v));save();draw();face(false)}
-const hot=window.claude&&window.claude.hot;
-if(hot&&hot.snapshot)hot.snapshot(()=>({S:saved}));
-if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
-}
-</script><script>
 // Installed-app extras: tint the status bar to the player's colour, and register the offline worker
 {const m=document.querySelector('meta[name=theme-color]'),tint=()=>{const p=document.body.style.getPropertyValue('--p')||'#ff7a59',de=document.documentElement;m.content=p;if(de.classList.contains('ios'))de.style.background=de.dataset.flipped?p:'#fff'};
 new MutationObserver(tint).observe(document.body,{attributes:true,attributeFilter:['style']});new MutationObserver(tint).observe(document.documentElement,{attributes:true,attributeFilter:['data-flipped','class']});tint();
