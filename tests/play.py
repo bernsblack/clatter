@@ -111,6 +111,30 @@ def league(b, k, levels, games, length):
         g.context.close()
     names = ['', 'easy', 'medium', 'hard']; print(f'league {k}:', {names[l]: (round(sum(v) / len(v), 1), f'{wins[l]} wins') for l, v in sorted(score.items())})
 
+STRICT = '''{let t=null;addEventListener('pointerdown',e=>t=e.target,true);
+for(const n of['pointermove','pointerup','pointercancel'])addEventListener(n,e=>{if(t&&!t.isConnected)e.stopImmediatePropagation()},true)}'''
+def touch(b, strict=False):
+    """real finger drags: the floating copy must follow the finger, play where it's dropped, and never be left behind"""
+    # strict: some phones send no more pointer events once the thing first touched has been redrawn
+    for k in ('eights', 'trains'):
+        g = page(b, has_touch=True, is_mobile=True)
+        if strict: g.add_init_script(STRICT); g.reload(wait_until='domcontentloaded'); g.wait_for_timeout(250)
+        g.click(f'[data-play={k}]'); g.click('#start'); g.wait_for_timeout(500); g.locator('#see:visible').click(); g.wait_for_timeout(200)
+        cdp = g.context.new_cdp_session(g); ev = lambda t, x=0, y=0: cdp.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [] if t == 'touchEnd' else [{'x': x, 'y': y}]})
+        panel = {'eights': '#eHand', 'trains': '#hand'}[k]
+        def drag(sel, to=None):
+            r = g.locator(f'{panel} {sel}').first.bounding_box(); x, y = r['x'] + r['width'] / 2, r['y'] + r['height'] / 2; ev('touchStart', x, y)
+            tx, ty = to or (x + 30, y + 25)
+            for i in range(1, 9): ev('touchMove', x + (tx - x) * i / 8, y + (ty - y) * i / 8); g.wait_for_timeout(16)
+            mid = g.locator('#ghost').count(); ev('touchEnd'); g.wait_for_timeout(120); return mid, g.locator('#ghost').count()
+        for _ in range(4):
+            mid, after = drag('[data-h]'); assert (mid, after) == (1, 0), f'{k}: {mid} copies while dragging, {after} left behind'
+        if k == 'eights': g.evaluate("()=>{const p=me();p.hand[0]=[9,S.suit,7];draw()}"); pick = '[data-h="0"]'
+        else: g.evaluate("()=>{const p=me();p.hand[0]=[S.engine,0];draw()}"); pick = '[data-h="0"]'
+        n = g.evaluate('me().hand.length'); g.evaluate("window.mover=S.turn"); t = g.locator('#eTable .disc' if k == 'eights' else '.trk.mine').bounding_box()
+        assert drag(pick, (t['x'] + t['width'] / 2, t['y'] + t['height'] / 2 + 10))[1] == 0; assert g.evaluate('S.players[mover].hand.length') == n - 1, f'{k}: dropping it did not play it'
+        print(f'{k}: finger drags ok', '(strict phone)' if strict else ''); g.context.close()
+
 def moved(b):
     """someone with saved dice games from before there was a menu"""
     g = page(b); g.evaluate("""()=>{localStorage.clear();const pl=(n,c,side,pid)=>({n,c,side,wins:1,pid,sc:[3,...Array(12).fill(null)],extra:0});
@@ -139,7 +163,7 @@ def layouts(b):
                 g.context.close()
 if __name__ == '__main__':
     with sync_playwright() as p:
-        b = p.chromium.launch(); moved(b); dice(b); trains(b, 2, 9); trains(b, 4, 9, 0); trains(b, 3, 12, 3, False); trains(b, 6); trains(b, 8)
+        b = p.chromium.launch(); moved(b); touch(b); touch(b, True); dice(b); trains(b, 2, 9); trains(b, 4, 9, 0); trains(b, 3, 12, 3, False); trains(b, 6); trains(b, 8)
         for n, l in ((2, 3), (4, 3), (8, 1)): cards(b, 'eights', n, l)
         for n, l in ((3, 1), (4, 4), (5, 1), (6, 1)): cards(b, 'hearts', n, l)
         cards(b, 'eights', 4, 1, 3); cards(b, 'hearts', 4, 1, 3); cards(b, 'hearts', 4, 1, 2)
