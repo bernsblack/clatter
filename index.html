@@ -13,16 +13,16 @@
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Titan+One&display=swap">
-<link rel="stylesheet" href="kits/dice/dice.css?v=14">
-<link rel="stylesheet" href="kits/dominoes/dominoes.css?v=14">
-<link rel="stylesheet" href="kits/cards/cards.css?v=14">
-<link rel="stylesheet" href="games/five-dice/five-dice.css?v=14">
-<link rel="stylesheet" href="games/greedy-goat/greedy-goat.css?v=14">
-<link rel="stylesheet" href="shared/shell.css?v=14">
-<link rel="stylesheet" href="shared/hand.css?v=14">
-<link rel="stylesheet" href="games/trains/trains.css?v=14">
-<link rel="stylesheet" href="games/eights/eights.css?v=14">
-<link rel="stylesheet" href="games/hearts/hearts.css?v=14">
+<link rel="stylesheet" href="kits/dice/dice.css?v=15">
+<link rel="stylesheet" href="kits/dominoes/dominoes.css?v=15">
+<link rel="stylesheet" href="kits/cards/cards.css?v=15">
+<link rel="stylesheet" href="games/five-dice/five-dice.css?v=15">
+<link rel="stylesheet" href="games/greedy-goat/greedy-goat.css?v=15">
+<link rel="stylesheet" href="shared/shell.css?v=15">
+<link rel="stylesheet" href="shared/hand.css?v=15">
+<link rel="stylesheet" href="games/trains/trains.css?v=15">
+<link rel="stylesheet" href="games/eights/eights.css?v=15">
+<link rel="stylesheet" href="games/hearts/hearts.css?v=15">
 <style>.edge body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 /* iPhone home-screen app: the page starts under the clock, and iOS often makes it too short by the same amount.
    Push the game below the clock, stop above the home bar, and let the strip left at the bottom continue the card. */
@@ -62,20 +62,20 @@ de.classList.toggle('edge',!!app&&!navigator.standalone&&short<20)};edge();addEv
 <input type="file" id="resF" accept="application/json,.json" hidden>
 <canvas id="fx"></canvas>
 </div>
-<script src="shared/version.js?v=14"></script>
-<script src="shared/core.js?v=14"></script>
-<script src="shared/hand.js?v=14"></script>
-<script src="shared/bots.js?v=14"></script>
-<script src="shared/rounds.js?v=14"></script>
-<script src="kits/dice/dice.js?v=14"></script>
-<script src="kits/dominoes/dominoes.js?v=14"></script>
-<script src="kits/cards/cards.js?v=14"></script>
-<script src="games/five-dice/five-dice.js?v=14"></script>
-<script src="games/greedy-goat/greedy-goat.js?v=14"></script>
-<script src="games/trains/trains.js?v=14"></script>
-<script src="games/eights/eights.js?v=14"></script>
-<script src="games/hearts/hearts.js?v=14"></script>
-<script src="shared/boot.js?v=14"></script>
+<script src="shared/version.js?v=15"></script>
+<script src="shared/core.js?v=15"></script>
+<script src="shared/hand.js?v=15"></script>
+<script src="shared/bots.js?v=15"></script>
+<script src="shared/rounds.js?v=15"></script>
+<script src="kits/dice/dice.js?v=15"></script>
+<script src="kits/dominoes/dominoes.js?v=15"></script>
+<script src="kits/cards/cards.js?v=15"></script>
+<script src="games/five-dice/five-dice.js?v=15"></script>
+<script src="games/greedy-goat/greedy-goat.js?v=15"></script>
+<script src="games/trains/trains.js?v=15"></script>
+<script src="games/eights/eights.js?v=15"></script>
+<script src="games/hearts/hearts.js?v=15"></script>
+<script src="shared/boot.js?v=15"></script>
 <script>
 // Installed-app extras: tint the status bar to the player's colour, and register the offline worker
 {const m=document.querySelector('meta[name=theme-color]'),tint=()=>{const p=document.body.style.getPropertyValue('--p')||'#ff7a59',de=document.documentElement;m.content=p;if(de.classList.contains('ios'))de.style.background=de.dataset.flipped?p:'#fff'};

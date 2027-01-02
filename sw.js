@@ -1,6 +1,6 @@
 // Each version has its own cache, filled completely before it takes over, so files from two versions never mix.
 // The page itself comes from the network when it answers quickly, so updates show at once; otherwise from cache.
-const V = 14;
+const V = 15;
 const CACHE = 'clatter-v' + V, FONTS = 'clatter-fonts';
 const CODE = ["kits/dice/dice.css", "kits/dominoes/dominoes.css", "kits/cards/cards.css", "games/five-dice/five-dice.css", "games/greedy-goat/greedy-goat.css", "shared/shell.css", "shared/hand.css", "games/trains/trains.css", "games/eights/eights.css", "games/hearts/hearts.css", "shared/version.js", "shared/core.js", "shared/hand.js", "shared/bots.js", "shared/rounds.js", "kits/dice/dice.js", "kits/dominoes/dominoes.js", "kits/cards/cards.js", "games/five-dice/five-dice.js", "games/greedy-goat/greedy-goat.js", "games/trains/trains.js", "games/eights/eights.js", "games/hearts/hearts.js", "shared/boot.js"];
 const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', ...CODE.map(f => `./${f}?v=${V}`)];
