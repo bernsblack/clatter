@@ -135,6 +135,35 @@ def touch(b, strict=False):
         assert drag(pick, (t['x'] + t['width'] / 2, t['y'] + t['height'] / 2 + 10))[1] == 0; assert g.evaluate('S.players[mover].hand.length') == n - 1, f'{k}: dropping it did not play it'
         print(f'{k}: finger drags ok', '(strict phone)' if strict else ''); g.context.close()
 
+GOAT = """()=>{const q=s=>document.querySelector(s),on=e=>e&&e.offsetParent&&!e.disabled;if(busy||me().bot||S.phase!=='play')return 'wait';if(!S.thrown){q('#gThrow').click();return 'throw'}
+ if(!q('#gSum i')){if(Math.random()<.5&&on(q('#gAll'))){q('#gAll').click();return 'all'}document.querySelectorAll('#gDice .die')[Math.random()*6|0].click();return 'tap'}
+ if(on(q('#gBank'))&&Math.random()<.6){q('#gBank').click();return 'bank'}if(on(q('#gThrow'))){q('#gThrow').click();return 'throw'}return 'wait'}"""
+def goat(b, n, comps=0, gate=False):
+    g = page(b, fast=True); g.click('[data-play=goat]')
+    while g.locator('.pl').count() < n: g.click('#add')
+    for i in range(n):
+        q = g.locator('.pl').nth(i).locator('[data-bot]')
+        if (q.get_attribute('aria-pressed') == 'true') != (i >= n - comps): q.click()
+    for i in range(n - comps): g.fill(f'#pn{i}', f'P{i + 1}')
+    g.click('[data-seg=goal][data-v="3000"]')
+    if gate: g.click('#setP [data-sw=gate]')
+    g.click('#start'); kinds = {}; moves = 0
+    while not g.is_visible('#overP'):
+        k = g.evaluate(GOAT); kinds[k] = kinds.get(k, 0) + 1; moves += 1; assert moves < 20000, state(g, 'clatter-goat-v1')
+        if k == 'wait': g.wait_for_timeout(5)
+    P = state(g, 'clatter-goat-v1')['players']; assert max(p['pts'] for p in P) >= 3000 and all(sum(p['turns']) == p['pts'] for p in P), P
+    t = [len(p['turns']) for p in P]; assert max(t) - min(t) <= 1, t
+    if gate: assert all(next((x for x in p['turns'] if x), 500) >= 500 for p in P)
+    print(f'goat: {n - comps} people, {comps} computers ok', [p['pts'] for p in P], kinds)
+def goat_scores(b):
+    """dice, how many Keep all should take, and what they are worth"""
+    g = page(b); g.click('[data-play=goat]'); g.click('#start')
+    for dice, keep, want in [([1,2,3,4,5,6],6,1500),([2,2,3,3,4,4],6,1500),([2,2,2,4,4,4],6,2500),([3,3,3,3,6,6],6,1500),([1,1,1,2,3,4],3,1000),([1,1,1,1,2,3],4,1100),([5,5,5,5,5,1],6,2100),([6,6,6,2,3,5],4,650),([4,4,4,4,4,4],6,3000),([1,5,2,2,3,4],2,150),([1,1,5,5,3,3],6,1500)]:
+        g.evaluate("d=>{Object.assign(S,{dice:d,kept:[0,0,0,0,0,0],pick:[0,0,0,0,0,0],run:0,thrown:true});draw()}", dice); g.click('#gAll')
+        got = (g.evaluate('S.pick.filter(Boolean).length'), int(g.inner_text('#gSum i'))); assert got == (keep, want), (dice, got, want)
+    g.evaluate("()=>{Object.assign(S,{dice:[2,3,4,4,4,6],pick:[0,0,0,0,0,0]});draw()}"); g.locator('#gDice .die').nth(0).click(); assert "doesn't score" in g.inner_text('#gHint')
+    g.locator('#gDice .die').nth(3).click(); assert g.inner_text('#gSum i') == '+400'; print('goat: scoring ok')
+
 def moved(b):
     """someone with saved dice games from before there was a menu"""
     g = page(b); g.evaluate("""()=>{localStorage.clear();const pl=(n,c,side,pid)=>({n,c,side,wins:1,pid,sc:[3,...Array(12).fill(null)],extra:0});
@@ -149,7 +178,7 @@ FIT = """()=>{const H=innerHeight,W=innerWidth,bad=[];for(const e of document.qu
 def layouts(b):
     for w, h in [(320, 568), (375, 553), (360, 640), (390, 664), (412, 780), (390, 797), (667, 331)]:
         for n in (2, 4, 8):
-            for k in ('trains', 'eights', 'hearts'):
+            for k in ('trains', 'eights', 'hearts', 'goat'):
                 if k == 'hearts' and n == 2: continue
                 g = page(b, w, h); out = {}
                 if n == 2 and k == 'trains': shot(g, f'home-{w}x{h}'); out['home'] = g.evaluate(FIT)
@@ -157,16 +186,16 @@ def layouts(b):
                 while g.locator('.pl').count() < m: g.click('#add')
                 for q in range(m):
                     if g.locator('.pl').nth(q).locator('[data-bot]').get_attribute('aria-pressed') == 'true': g.locator('.pl').nth(q).locator('[data-bot]').click()
-                g.wait_for_timeout(120); shot(g, f'setup-{k}-{w}x{h}-{n}'); g.click('#start'); g.wait_for_timeout(250); out['pass'] = g.evaluate(FIT); g.locator('#see:visible').click(); g.wait_for_timeout(120); out['hand'] = g.evaluate(FIT); shot(g, f'{k}-{w}x{h}-{n}')
+                g.wait_for_timeout(120); shot(g, f'setup-{k}-{w}x{h}-{n}'); g.click('#start'); g.wait_for_timeout(250); out['pass'] = g.evaluate(FIT); (g.click('#gThrow') if k == 'goat' else g.locator('#see:visible').click()); g.wait_for_timeout(1900 if k == 'goat' else 120); out['hand'] = g.evaluate(FIT); shot(g, f'{k}-{w}x{h}-{n}')
                 bad = {a: v for a, v in out.items() if v}
                 if bad: print('  off screen', k, w, h, m, 'players', bad)
                 g.context.close()
 if __name__ == '__main__':
     with sync_playwright() as p:
-        b = p.chromium.launch(); moved(b); touch(b); touch(b, True); dice(b); trains(b, 2, 9); trains(b, 4, 9, 0); trains(b, 3, 12, 3, False); trains(b, 6); trains(b, 8)
+        b = p.chromium.launch(); moved(b); touch(b); touch(b, True); goat_scores(b); goat(b, 2); goat(b, 5, 0, True); goat(b, 4, 3); dice(b); trains(b, 2, 9); trains(b, 4, 9, 0); trains(b, 3, 12, 3, False); trains(b, 6); trains(b, 8)
         for n, l in ((2, 3), (4, 3), (8, 1)): cards(b, 'eights', n, l)
         for n, l in ((3, 1), (4, 4), (5, 1), (6, 1)): cards(b, 'hearts', n, l)
         cards(b, 'eights', 4, 1, 3); cards(b, 'hearts', 4, 1, 3); cards(b, 'hearts', 4, 1, 2)
-        for k, L in (('dice', 0), ('trains', 3), ('eights', 3), ('hearts', 4)): league(b, k, [1, 2, 3, 3] if k == 'dice' else [1, 2, 3, 2], int(os.environ.get('LEAGUE', 2)), L)
+        for k, L in (('dice', 0), ('goat', 0), ('trains', 3), ('eights', 3), ('hearts', 4)): league(b, k, [1, 2, 3, 3] if k in ('dice', 'goat') else [1, 2, 3, 2], int(os.environ.get('LEAGUE', 2)), L)
         layouts(b); b.close()
     assert not errors, errors; print('all good')
